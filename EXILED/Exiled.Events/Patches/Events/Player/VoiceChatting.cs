@@ -51,10 +51,17 @@ namespace Exiled.Events.Patches.Events.Player
             int offset = -1;
             int index = newInstructions.FindIndex(i => i.opcode == OpCodes.Newobj && (ConstructorInfo)i.operand == GetDeclaredConstructors(typeof(LabApi.Events.Arguments.PlayerEvents.PlayerSendingVoiceMessageEventArgs))[0]) + offset;
 
+            List<Label> validSendLabels = newInstructions[index].ExtractLabels();
             newInstructions[index].labels.Add(skipLabel);
 
             newInstructions.InsertRange(index, new CodeInstruction[]
             {
+                // voiceRole.VoiceModule.CurrentChannel = channel;
+                new CodeInstruction(OpCodes.Ldloc_0).WithLabels(validSendLabels),
+                new(OpCodes.Callvirt, PropertyGetter(typeof(IVoiceRole), nameof(IVoiceRole.VoiceModule))),
+                new(OpCodes.Ldloc_1),
+                new(OpCodes.Callvirt, PropertySetter(typeof(VoiceModuleBase), nameof(VoiceModuleBase.CurrentChannel))),
+
                 // Player.Get(msg.Speaker);
                 new(OpCodes.Ldarg_1),
                 new(OpCodes.Ldfld, Field(typeof(VoiceMessage), nameof(VoiceMessage.Speaker))),

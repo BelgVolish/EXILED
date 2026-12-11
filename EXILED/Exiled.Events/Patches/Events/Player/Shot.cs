@@ -35,7 +35,8 @@ namespace Exiled.Events.Patches.Events.Player
         {
             List<CodeInstruction> newInstructions = ListPool<CodeInstruction>.Pool.Get(instructions);
 
-            int index = newInstructions.FindIndex(i => i.opcode == OpCodes.Ldloc_2);
+            int offset = 2;
+            int index = newInstructions.FindIndex(i => i.LoadsField(Field(typeof(DestructibleHitPair), nameof(DestructibleHitPair.Destructible)))) + offset;
 
             Label continueLabel = generator.DefineLabel();
 
@@ -58,7 +59,7 @@ namespace Exiled.Events.Patches.Events.Player
                     new(OpCodes.Callvirt, PropertyGetter(typeof(HitscanHitregModuleBase), nameof(HitscanHitregModuleBase.Firearm))),
 
                     // destructible
-                    new(OpCodes.Ldloc_2),
+                    new(OpCodes.Ldloc_3),
 
                     // damage
                     new(OpCodes.Ldloc_0),
