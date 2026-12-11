@@ -19,16 +19,16 @@ namespace Exiled.Events.Patches.Generic.KeycardDetails
     public class NameTagDetailData
     {
         [HarmonyPatch(nameof(NametagDetail.WriteNewItem))]
-        [HarmonyPrefix]
-        private static void PrefixItem(KeycardItem item)
+        [HarmonyPostfix]
+        private static void PostfixItem(KeycardItem item)
         {
             if (CustomKeycardItem.DataDict.TryGetValue(item.ItemSerial, out KeycardData data))
                 data.NameTag = NametagDetail._customNametag;
         }
 
         [HarmonyPatch(nameof(NametagDetail.WriteNewPickup))]
-        [HarmonyPrefix]
-        private static void PrefixPickup(KeycardPickup pickup)
+        [HarmonyPostfix]
+        private static void PostfixPickup(KeycardPickup pickup)
         {
             if (CustomKeycardItem.DataDict.TryGetValue(pickup.ItemId.SerialNumber, out KeycardData data))
                 data.NameTag = NametagDetail._customNametag;
