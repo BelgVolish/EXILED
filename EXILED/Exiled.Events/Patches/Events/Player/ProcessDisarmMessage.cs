@@ -38,17 +38,23 @@ namespace Exiled.Events.Patches.Events.Player
             List<CodeInstruction> newInstructions = ListPool<CodeInstruction>.Pool.Get(instructions);
             Label returnLabel = generator.DefineLabel();
 
-            int offset = -6;
+            Label skipRemovingLabel = generator.DefineLabel();
+            Label skipHandcuffingLabel = generator.DefineLabel();
+
+            int offset = -4;
             int index = newInstructions.FindIndex(
                 instruction => instruction.opcode == OpCodes.Newobj && (ConstructorInfo)instruction.operand == GetDeclaredConstructors(typeof(LabApi.Events.Arguments.PlayerEvents.PlayerUncuffingEventArgs))[0]) + offset;
 
-            newInstructions.InsertRange(
-                index,
-                new[]
+            CodeInstruction[] removingInstructions =
                 {
+                    // if (!flag)
+                    //    goto skipRemovingLabel;
+                    new CodeInstruction(OpCodes.Ldloc_S, newInstructions[index - 1].operand).MoveLabelsFrom(newInstructions[index]),
+                    new(OpCodes.Brfalse, skipRemovingLabel),
+
                     // Invoking RemovingHandcuffs event
                     // Player.Get(referenceHub)
-                    new CodeInstruction(OpCodes.Ldloc_0),
+                    new(OpCodes.Ldloc_0),
                     new(OpCodes.Call, Method(typeof(Player), nameof(Player.Get), new[] { typeof(ReferenceHub) })),
 
                     // Player.Get(msg.PlayerToDisarm)
@@ -92,19 +98,28 @@ namespace Exiled.Events.Patches.Events.Player
 
                     // Handlers.Player.OnRemovedHandcuffs(ev)
                     new(OpCodes.Call, Method(typeof(Handlers.Player), nameof(Handlers.Player.OnRemovedHandcuffs))),
-                });
+                };
+
+            newInstructions[index].WithLabels(skipRemovingLabel);
+            newInstructions.InsertRange(index, removingInstructions);
 
             offset = -3;
             index = newInstructions.FindLastIndex(
                 instruction => instruction.opcode == OpCodes.Newobj && (ConstructorInfo)instruction.operand == GetDeclaredConstructors(typeof(LabApi.Events.Arguments.PlayerEvents.PlayerCuffingEventArgs))[0]) + offset;
 
-            newInstructions.InsertRange(
-                index,
-                new[]
+            CodeInstruction[] handcuffingInstructions =
                 {
+                    // if (!referenceHub.CanStartDisarming(msg.PlayerToDisarm))
+                    //    goto skipHandcuffingLabel;
+                    new CodeInstruction(OpCodes.Ldloc_0).MoveLabelsFrom(newInstructions[index]),
+                    new(OpCodes.Ldarg_1),
+                    new(OpCodes.Ldfld, Field(typeof(DisarmMessage), nameof(DisarmMessage.PlayerToDisarm))),
+                    new(OpCodes.Call, Method(typeof(DisarmedPlayers), nameof(DisarmedPlayers.CanStartDisarming))),
+                    new(OpCodes.Brfalse, skipHandcuffingLabel),
+
                     // Invoking Handcuffing event
                     // Player.Get(referenceHub)
-                    new CodeInstruction(OpCodes.Ldloc_0).MoveLabelsFrom(newInstructions[index]),
+                    new(OpCodes.Ldloc_0),
                     new(OpCodes.Call, Method(typeof(Player), nameof(Player.Get), new[] { typeof(ReferenceHub) })),
 
                     // Player.Get(msg.PlayerToDisarm)
@@ -126,7 +141,10 @@ namespace Exiled.Events.Patches.Events.Player
                     //    return;
                     new(OpCodes.Callvirt, PropertyGetter(typeof(HandcuffingEventArgs), nameof(HandcuffingEventArgs.IsAllowed))),
                     new(OpCodes.Brfalse_S, returnLabel),
-                });
+                };
+
+            newInstructions[index].WithLabels(skipHandcuffingLabel);
+            newInstructions.InsertRange(index, handcuffingInstructions);
 
             newInstructions[newInstructions.Count - 1].WithLabels(returnLabel);
 

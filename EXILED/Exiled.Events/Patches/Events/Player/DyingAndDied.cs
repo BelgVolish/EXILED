@@ -22,6 +22,7 @@ namespace Exiled.Events.Patches.Events.Player
     using PlayerRoles.Ragdolls;
 
     using PlayerStatsSystem;
+    using PlayerStatsSystem.Modifiers;
 
     using static HarmonyLib.AccessTools;
 
@@ -44,12 +45,15 @@ namespace Exiled.Events.Patches.Events.Player
             LocalBuilder oldRole = generator.DeclareLocal(typeof(RoleTypeId));
             LocalBuilder ragdoll = generator.DeclareLocal(typeof(BasicRagdoll));
 
+            int offset = -2;
+            int index = newInstructions.FindIndex(x => x.opcode == OpCodes.Isinst && (System.Type)x.operand == typeof(IDeathRagdollModifier)) + offset;
+
             newInstructions.InsertRange(
-                0,
+                index,
                 new CodeInstruction[]
                 {
                     // Player player = Player.Get(this._hub)
-                    new(OpCodes.Ldarg_0),
+                    new CodeInstruction(OpCodes.Ldarg_0).MoveLabelsFrom(newInstructions[index]),
                     new(OpCodes.Ldfld, Field(typeof(PlayerStats), nameof(PlayerStats._hub))),
                     new(OpCodes.Call, Method(typeof(Player), nameof(Player.Get), new[] { typeof(ReferenceHub) })),
                     new(OpCodes.Dup),
@@ -68,7 +72,7 @@ namespace Exiled.Events.Patches.Events.Player
                     new(OpCodes.Call, Method(typeof(Handlers.Player), nameof(Handlers.Player.OnDying))),
 
                     // if (!ev.IsAllowed)
-                    //    return;
+                    //    return false;
                     new(OpCodes.Callvirt, PropertyGetter(typeof(DyingEventArgs), nameof(DyingEventArgs.IsAllowed))),
                     new(OpCodes.Brfalse, ret),
 
@@ -79,12 +83,17 @@ namespace Exiled.Events.Patches.Events.Player
                     new(OpCodes.Stloc, oldRole.LocalIndex),
                 });
 
-            int index = newInstructions.FindIndex(x => x.opcode == OpCodes.Pop);
+            // ragdoll = RagdollManager.ServerSpawnRagdoll(...) instead of pop
+            offset = 1;
+            index = newInstructions.FindIndex(x => x.Calls(Method(typeof(RagdollManager), nameof(RagdollManager.ServerSpawnRagdoll)))) + offset;
 
-            newInstructions[index] = new CodeInstruction(OpCodes.Stloc, ragdoll.LocalIndex);
+            newInstructions[index] = new CodeInstruction(OpCodes.Stloc, ragdoll.LocalIndex).MoveLabelsFrom(newInstructions[index]);
+
+            offset = 1;
+            index = newInstructions.FindIndex(x => x.Calls(Method(typeof(GameConsoleTransmission), nameof(GameConsoleTransmission.SendToClient)))) + offset;
 
             newInstructions.InsertRange(
-                newInstructions.Count - 1,
+                index,
                 new CodeInstruction[]
                 {
                     // player
@@ -106,7 +115,12 @@ namespace Exiled.Events.Patches.Events.Player
                     new(OpCodes.Call, Method(typeof(Handlers.Player), nameof(Handlers.Player.OnDied))),
                 });
 
-            newInstructions[newInstructions.Count - 1].WithLabels(ret);
+            // return false;
+            newInstructions.AddRange(new[]
+            {
+                new CodeInstruction(OpCodes.Ldc_I4_0).WithLabels(ret),
+                new(OpCodes.Ret),
+            });
 
             for (int z = 0; z < newInstructions.Count; z++)
                 yield return newInstructions[z];
