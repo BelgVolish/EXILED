@@ -623,7 +623,8 @@ namespace Exiled.API.Features.Doors
                         RoomType.HczTestRoom => DoorType.TestRoom,
                         RoomType.LczPlants => DoorType.PlantsCloset,
                         RoomType.LczAirlock => DoorType.Airlock,
-                        RoomType.HczEzCheckpointA or RoomType.HczEzCheckpointB or RoomType.LczCheckpointA or RoomType.LczCheckpointB => DoorType.Checkpoint,
+                        RoomType.HczEzCheckpointA or RoomType.HczEzCheckpointB or RoomType.LczCheckpointA or RoomType.LczCheckpointB or RoomType.LczCheckpointC => DoorType.Checkpoint,
+                        RoomType.EzGateB => DoorType.GateBCloset,
                         _ => DoorType.UnknownDoor,
                     },
                     "LCZ BreakableDoor" => DoorType.LightContainmentDoor,
@@ -639,8 +640,10 @@ namespace Exiled.API.Features.Doors
                         RoomType.HczEzCheckpointB => DoorType.CheckpointArmoryB,
                         RoomType.EzGateA => DoorType.GateAArmory,
                         RoomType.HczLoadingBay => DoorType.HczLoadingBay,
+                        RoomType.Lcz914 => DoorType.Scp914KeycardDoor,
                         _ => DoorType.UnknownDoor,
                     },
+                    "Keycard BreakableDoor" when this.Room?.Type is RoomType.Lcz914 => DoorType.Scp914KeycardDoor,
                     "Unsecured Pryable GateDoor" => this.Room?.Type switch
                     {
                         RoomType.EzCheckpointHallwayA => DoorType.CheckpointGateA,
@@ -657,9 +660,13 @@ namespace Exiled.API.Features.Doors
                         ElevatorGroup.GateA01 or ElevatorGroup.GateA02 => DoorType.ElevatorGateA,
                         ElevatorGroup.LczA01 or ElevatorGroup.LczA02 => DoorType.ElevatorLczA,
                         ElevatorGroup.LczB01 or ElevatorGroup.LczB02 => DoorType.ElevatorLczB,
+                        ElevatorGroup.LczC01 or ElevatorGroup.LczC02 => DoorType.ElevatorLczC,
+                        ElevatorGroup.Scp914 => DoorType.ElevatorScp914,
+                        ElevatorGroup.SzMiniwaveSpawn01 or ElevatorGroup.SzMiniwaveSpawn02 or ElevatorGroup.SzMiniwaveSpawn03 or ElevatorGroup.SzMiniwaveSpawn04 or ElevatorGroup.SzMiniwaveSpawn05 => DoorType.ElevatorMiniwave,
                         _ => DoorType.UnknownElevator,
                     },
                     "Spawnable Unsecured Pryable GateDoor" => DoorType.SpawnableUnsecuredGate,
+                    _ when this.Room?.Type is RoomType.Surface => DoorType.SurfaceDoor,
                     _ => DoorType.UnknownDoor,
                 };
             }
@@ -668,7 +675,7 @@ namespace Exiled.API.Features.Doors
             {
                 // Doors contains the DoorNameTagExtension component
                 "CHECKPOINT_LCZ_A" => DoorType.CheckpointLczA,
-                "CHECKPOINT_LCZ_B" => DoorType.CheckpointLczB,
+                "CHECKPOINT_LCZ_B" => this.Room?.Type is RoomType.LczCheckpointC ? DoorType.CheckpointLczC : DoorType.CheckpointLczB,
 
                 // TODO: Remove when it's fix https://git.scpslgame.com/northwood-qa/scpsl-bug-reporting/-/issues/782
                 "CHECKPOINT_EZ_HCZ_A" => this.Room?.Type switch
@@ -691,7 +698,14 @@ namespace Exiled.API.Features.Doors
                 "914" => DoorType.Scp914Gate,
                 "GATE_A" => DoorType.GateA,
                 "079_FIRST" => DoorType.Scp079First,
-                "GATE_B" => DoorType.GateB,
+                "GATE_B" => this.Room?.Type is RoomType.EzGateA ? DoorType.GateA : DoorType.GateB,
+                "EZ_GATE_B_CHECKPOINT" => DoorType.EzGateBCheckpoint,
+                "SZ_GATE_A" => DoorType.SurfaceGateA,
+                "SZ_GATE_B" => DoorType.SurfaceGateB,
+                "SZ_CASSIE_ROLLER" => DoorType.SurfaceCassieRoller,
+                "SZ_CASSIE_EXT" => DoorType.SurfaceCassieExterior,
+                "SZ_CASSIE_CHAMBER" => DoorType.SurfaceCassieChamber,
+                "SZ_GARAGE" => DoorType.SurfaceGarage,
                 "079_SECOND" => DoorType.Scp079Second,
                 "173_CONNECTOR" => DoorType.Scp173Connector,
                 "LCZ_WC" => DoorType.LczWc,

@@ -250,9 +250,8 @@ namespace Exiled.API.Enums
         CheckpointGateB,
 
         /// <summary>
-        /// Represents a door than Yamato never implemented.
+        /// Represents an unnamed door on the surface (SCP:SL 15.0).
         /// </summary>
-        [Obsolete("This Door has never been in the game.")]
         SurfaceDoor,
 
         /// <summary>
@@ -379,5 +378,70 @@ namespace Exiled.API.Enums
         /// Represents a spawnable unsecured gate.
         /// </summary>
         SpawnableUnsecuredGate,
+
+        /// <summary>
+        /// Represents the CHECKPOINT_LCZ_C door (SCP:SL 15.0).
+        /// </summary>
+        CheckpointLczC,
+
+        /// <summary>
+        /// Represents the elevator door for <see cref="ElevatorType.LczC"/> (SCP:SL 15.0).
+        /// </summary>
+        ElevatorLczC,
+
+        /// <summary>
+        /// Represents the elevator door for <see cref="ElevatorType.Scp914"/> (SCP:SL 15.0).
+        /// </summary>
+        ElevatorScp914,
+
+        /// <summary>
+        /// Represents the elevator door for <see cref="ElevatorType.Miniwave"/> (SCP:SL 15.0).
+        /// </summary>
+        ElevatorMiniwave,
+
+        /// <summary>
+        /// Represents the EZ_GATE_B_CHECKPOINT door in <see cref="RoomType.EzGateB"/> (SCP:SL 15.0).
+        /// </summary>
+        EzGateBCheckpoint,
+
+        /// <summary>
+        /// Represents the SZ_GATE_A door on the surface (SCP:SL 15.0).
+        /// </summary>
+        SurfaceGateA,
+
+        /// <summary>
+        /// Represents the SZ_GATE_B door on the surface (SCP:SL 15.0).
+        /// </summary>
+        SurfaceGateB,
+
+        /// <summary>
+        /// Represents the SZ_CASSIE_ROLLER door on the surface (SCP:SL 15.0).
+        /// </summary>
+        SurfaceCassieRoller,
+
+        /// <summary>
+        /// Represents the SZ_CASSIE_EXT door on the surface (SCP:SL 15.0).
+        /// </summary>
+        SurfaceCassieExterior,
+
+        /// <summary>
+        /// Represents the SZ_CASSIE_CHAMBER door on the surface (SCP:SL 15.0).
+        /// </summary>
+        SurfaceCassieChamber,
+
+        /// <summary>
+        /// Represents the SZ_GARAGE door on the surface (SCP:SL 15.0).
+        /// </summary>
+        SurfaceGarage,
+
+        /// <summary>
+        /// Represents the keycard doors in <see cref="RoomType.Lcz914"/> (SCP:SL 15.0).
+        /// </summary>
+        Scp914KeycardDoor,
+
+        /// <summary>
+        /// Represents the closet doors in <see cref="RoomType.EzGateB"/> (SCP:SL 15.0).
+        /// </summary>
+        GateBCloset,
     }
 }

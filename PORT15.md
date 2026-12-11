@@ -134,6 +134,42 @@
   - `FixScp1507DestroyingDoor` — `Scp1507AttackAbility.TryAttackDoor` сам передаёт `new Footprint(Owner)` (`initobj` нет, `RemoveRange(-2, 3)` упал бы);
   - `QueryProcessorNullUserIdFix` — `QueryProcessor.OnDestroy` в 15.0 сам проверяет `!string.IsNullOrEmpty(_sender.OutputId)` (это условие префикса).
 
+### Рантайм стенда beta15 (11.12.2026, `_tools/exiled_runtime_20261211.md`)
+- Причина 401 NRE в `Scp079HolidayCameraManager.Scp079CameraOnInstanceCreated`, NRE в `RoomLightControllersList.Postfix` и
+  `ArgumentException` «same key BreakableGlass» — одна. В 15.0 поверхность — комната `SurfaceZone_ArtPass` (`RoomName.SzExterior`), внутри
+  неё вложены `RoomIdentifier` `SZ_GATE_A`, `SZ_GATE_B`, `SZ_CASSIE_ROOM`, `SZ_GARAGE` (все `NotAlignedWithGrid`). Транспайлер `RoomList`
+  создавал `Room` на каждый `RoomIdentifier`, `InternalCreate` брал стёкла через `GetComponentsInChildren` — стекло вложенной комнаты
+  попадало и во внешнюю, второй `Window` падал на `BreakableWindowToWindow.Add`. Исключение (стек в логе: `RegisterCoords_Patch0` <-
+  `OnMapgenPhase` <- `SeedSynchronizer.GenerateLevel`) выходило из мультикаст-вызова `OnGenerationStage(RoomCoordsRegistrations)`:
+  остальные комнаты не получали `Room`, а следующие фазы (`ParentRoomRegistration` -> `Scp079InteractableBase.RegisterIds` и далее) не шли
+  вовсе — `Scp079Camera.Room` оставался `null` (NRE праздничного менеджера камер), у части `RoomLightController` не было `Room`.
+  Транспайлер `CameraList` не виноват: IL `OnRegistered` 15.0 тот же по структуре, вставка перед первым `ret` корректна.
+- Исправление — как в 14.x вся поверхность одна `Room` `RoomType.Surface`: вложенный `RoomIdentifier` своей `Room` не получает
+  (`Room.CreateComponent`), `Room.Get(RoomIdentifier)` для него возвращает внешнюю `Room` (`GetComponentInParent<Room>`). Стёкла, двери,
+  камеры, динамики, свет частей поверхности — во внешней `Room`. Прямые `RoomIdentifierToRoom[...]` в `CameraList`, `SpeakerInRoom`,
+  `DoorList` заменены на `Room.Get` (двери между частью поверхности и внешней комнатой — `Distinct`). `CurrentRoom.Type == Surface`,
+  `Room.Get(RoomType.Surface)`, `Room.List.First(Type == Surface)` дают одну комнату, как в 14.x. Позиция `Surface` — (0, 300, 0).
+  `CreateComponent` ловит исключение `InternalCreate` и пишет `Log.Error`: ошибка EXILED больше не обрывает генерацию карты.
+- `GraphicsBuffer ArgumentException` (`VFXParticleCollider.Start`, 9 на раунд) — тоже следствие оборванной генерации (наше, не игры):
+  после исправления 0 в обоих раундах, на ванилле 0. `ArgumentNullException ... shader` (`HDAdditionalLightData.Awake`, 9 на раунд) — игра,
+  есть и на ванилле.
+- `RoomType` 15.0: варианты прежних комнат — прежний тип (`LCZ_TCross_Closet` -> `LczTCross`, `LCZ_Curve_Closet` -> `LczCurve`,
+  `HCZ_Corner_Deep Variant N` -> `HczCornerDeep`, `SurfaceZone_ArtPass` -> `Surface`); новые комнаты со своим `RoomName` — новые значения в
+  конце enum: `LczCheckpointC` (`LCZ_ChkpC`), `HczElevatorC` (`HCZ_ChkpC`, как `HCZ_ChkpA/B` -> `HczElevatorA/B`), `LczPlants2` (`LCZ_Plants_2`,
+  вторая оранжерея — на карте вместе с `LCZ_Plants`). Имени `Outside` в 15.0 нет.
+- `GlassType`: имена стёкол 15.0 общие (`LCZ/HCZ/EZ Breakable Glass`, `Checkpoint Breakable Glass`, `HCZ Armored ...`, `BreakableGlass_NN`),
+  тип определяется по комнате, как и раньше было по сути (в каждой комнате 14.x — свой тип): `LczGlassBox` -> `GR18`, `Lcz330`, `LczPlants`,
+  `Hcz049`, `HczHid`, `HczEzCheckpointA/B`, `HczLoadingBay`, `Hcz127`, `HczTestRoom`; в `Hcz079` `HCZ Recontainment Button ...` -> `Scp079Trigger`,
+  остальное -> `Scp079`. Новые (в конец): `Plants2`, `GateB` (в 14.x в `EzGateB` стёкол не было), `Surface`. 54 UNKNOWN -> 0.
+- `DoorType`: NW повесила табличку `GATE_B` на гермодвери `EZ_GateA` и `CHECKPOINT_LCZ_B` на чекпоинт `LCZ_ChkpC` — по комнате дают
+  `GateA` и новый `CheckpointLczC` (так же форк уже обходит `CHECKPOINT_EZ_HCZ_A` в чекпоинте B). Безымянные двери поверхности —
+  `SurfaceDoor` (значение было, `[Obsolete]` «never been in the game» снят, номер прежний). `LCZ PortallessBreakableDoor` в `LCZ_ChkpC` —
+  `Checkpoint`, как в чекпоинтах A/B. Новые (в конец): `CheckpointLczC`, `ElevatorLczC`, `ElevatorScp914`, `ElevatorMiniwave`,
+  `EzGateBCheckpoint`, `SurfaceGateA/B`, `SurfaceCassieRoller/Exterior/Chamber`, `SurfaceGarage`, `Scp914KeycardDoor`, `GateBCloset`.
+  `IsCheckpoint`/`IsElevator` дополнены. `ElevatorType` (в конец): `LczC`, `Scp914`, `Miniwave`. Unknown-дверей на стенде — 0.
+- `ClientStarted`: у сетевых префабов `ChaosShoes`/`ClassDShoes`/`GuardShoes`/`MTFShoes`/`ScientistShoes` нет `NetworkBehaviour`, только
+  `NetworkIdentity` — берётся она, ошибка «Failed to get component» ушла (остаётся предупреждение `Missing prefab in PrefabType`, как у других).
+
 ### Exiled.Loader
 - Загрузка как плагина LabAPI 15.0 сверена с `LabApi.Loader.PluginLoader`: поиск наследников `Plugin` в сборке, `Plugin<TConfig>`,
   `Enable/Disable`, `Priority`, `PathManager`, `PluginLoader.Dependencies`, `YamlConfigParser` — без изменений.
@@ -153,6 +189,11 @@
 - `AnnouncingDecontaminationEventArgs.PhaseFunction`: тип `DecontaminationController.DecontaminationPhase.PhaseFunction` ->
   `LightContainmentZoneDecontamination.PhaseFunction` (вынесен игрой на уровень пространства имён, значения те же).
 
+- Добавлены значения enum (только в конец, числа прежних не сдвинуты): `RoomType.LczCheckpointC/HczElevatorC/LczPlants2`,
+  `GlassType.Plants2/GateB/Surface`, `ElevatorType.LczC/Scp914/Miniwave`, 13 значений `DoorType` (см. «Рантайм стенда beta15»);
+  `DoorType.SurfaceDoor` больше не `[Obsolete]`.
+- `Room.Get(RoomIdentifier)` для вложенной комнаты (части поверхности) возвращает внешнюю `Room`; у вложенных `RoomIdentifier` своей `Room` нет.
+
 ## Требует решения
 
 API (из порта компиляции):
@@ -160,14 +201,17 @@ API (из порта компиляции):
 - `Player.Reconnect(reconnect: false)` — теперь просто отключение (`Connection.Disconnect`), экран клиента другой, чем в 14.x.
 - `Lift.Bounds` по-прежнему вдвое меньше реальной кабины (так работало старое приведение игры); `RelativeBounds.Contains` учёл бы
   поворот и полный размер — но это изменит `Lift.Players`, `Lift.Get(Vector3)`, `IsInElevator`.
-- `Window.Type` (`GlassType`) определяется по именам объектов стёкол и комнатам — имена в 15.0 не проверены в игре.
-- Типы комнат 15.0 (стенд beta15, лог `[ROOMTYPE UNKNOWN]`, `_tools/exiled_runtime_20261211.md`): поверхность не разбита — объект
-  `Outside` есть, `RoomType.Surface` и `Room.Get(RoomType.Surface)` работают. Новые комнаты получают `RoomType.Unknown`: на поверхности
-  `SZ_CASSIE_ROOM`, `SurfaceZone_ArtPass`; в зонах `LCZ_ChkpC`, `HCZ_ChkpC`, `LCZ_Plants_2`, `LCZ_Curve_Closet`, `LCZ_TCross_Closet`,
-  `HCZ_Corner_Deep Variant 1–5`. `Zone` у них верный (`ZoneType.Surface` и т. д.). Сводить к `Surface` не стали: `Room.Get(RoomType.Surface)`
-  мог бы вернуть не `Outside`. Решить: новые значения `RoomType` (только в конец enum) или сведение вариантов (`*_Closet`, `Variant N`) к базовым.
-- `ElevatorType`: новые `ElevatorGroup` 15.0 (`LczC01/02`, `Scp914`, `SzMiniwaveSpawn01–05`) дают `ElevatorType.Unknown` — в 14.x этих
-  лифтов не было, регрессии нет; `LiftTime` FLX-Utiles их не видит. Нужны ли значения enum (в конец) — решить отдельно.
+- `DoorType` 14.x, которых нет на карте 15.0 (поверхность переделана): `EscapePrimary`, `EscapeSecondary`, `EscapeFinal`, `SurfaceGate`,
+  `NukeSurface` — дверей с такими табличками (`ESCAPE_*`, `SURFACE_GATE`, `SURFACE_NUKE`) в 15.0 нет, `Door.Get` вернёт `null`.
+  Используют: FLX-Utiles (`UnlockedDoors = [EscapeFinal]`), MiniGame (`SurvivalOfTheFittest` — `EscapePrimary`, `MtfVsChaos` — `SurfaceGate`),
+  NETLOG (`SurfaceGate`). Аналог в 15.0 выбрать по игре (кандидаты — `SurfaceGateA/B`, `SurfaceCassie*`, `SurfaceGarage`).
+- Gate A в 15.0 — две гермодвери (`Keycard Pryable GateDoor (2)`/`(3)`), обе `DoorType.GateA`; `Door.Get(DoorType.GateA)` вернёт одну
+  (Titans в MiniGame запирает одну). Стёкол в `EZ_GateA` больше нет — `GlassType.GateAPit/GateAArmory` не выдаются.
+- `CameraType`: ~40 камер 15.0 без типа (`[Camera] Add CameraType entry`): вся поверхность (GATE A/B, CASSIE, GARAGE, SITE-02), 914 (лифт,
+  лестница, коридор), 173 (`PT *`), чекпоинты C, `GREENHOUSE 2`. Плагины FLX используют только зонные `CameraType.Lcz/Hcz/Ez/EzArm/Sz`
+  и две камеры 079. Добавлять ли значения (в конец enum) — решить отдельно.
+- `PrefabType`: в 15.0 ~25 сетевых префабов без значения (`Missing prefab in PrefabType`: новые двери/лифты, `*Shoes` и др.) — как и
+  в 14.x при выходе новых префабов, только предупреждение.
 - `Warhead.Lever` — объект коллайдера рычага вместо трансформа рычага; проверить в игре, если кто-то двигает рычаг.
 - `TeslaGate.Trigger/ForceTrigger` — какую причину (`TriggerReason`) слать клиенту для срабатывания из API: выбрана `Custom`.
 - `GeneratorActivating`/`InteractingGenerator`/`GeneratorList`: для `EmergencyGenerator` (новый генератор 15.0) события EXILED не вызываются,

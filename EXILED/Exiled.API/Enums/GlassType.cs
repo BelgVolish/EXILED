@@ -89,5 +89,20 @@ namespace Exiled.API.Enums
         /// Represents the window in <see cref="RoomType.HczLoadingBay"/>
         /// </summary>
         HczLoadingBay,
+
+        /// <summary>
+        /// Represents all the windows in <see cref="RoomType.LczPlants2"/> (SCP:SL 15.0).
+        /// </summary>
+        Plants2,
+
+        /// <summary>
+        /// Represents all the windows in <see cref="RoomType.EzGateB"/> (SCP:SL 15.0).
+        /// </summary>
+        GateB,
+
+        /// <summary>
+        /// Represents all the windows in <see cref="RoomType.Surface"/> (SCP:SL 15.0).
+        /// </summary>
+        Surface,
     }
 }

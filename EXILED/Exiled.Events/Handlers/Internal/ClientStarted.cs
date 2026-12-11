@@ -46,7 +46,11 @@ namespace Exiled.Events.Handlers.Internal
                 {
                     if (!prefabs.ContainsKey(prefab.Key))
                     {
-                        if (!prefab.Value.TryGetComponent(out NetworkBehaviour component))
+                        Component component = prefab.Value.GetComponent<NetworkBehaviour>();
+                        if (component == null)
+                            component = prefab.Value.GetComponent<NetworkIdentity>();
+
+                        if (component == null)
                         {
                             Log.Error($"Failed to get component for prefab: {prefab.Value.name} ({prefab.Key})");
                             continue;

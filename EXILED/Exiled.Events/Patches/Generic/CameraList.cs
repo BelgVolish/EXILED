@@ -43,7 +43,7 @@ namespace Exiled.Events.Patches.Generic
             newInstructions[index].labels.Add(ret);
 
             // if (this is Scp079Camera camera)
-            //     Room.RoomIdentifierToRoom[Room].CamerasValue.Add(new Camera(camera));
+            //     Room.Get(Room).CamerasValue.Add(new Camera(camera));
             newInstructions.InsertRange(
                 index,
                 new CodeInstruction[]
@@ -53,10 +53,9 @@ namespace Exiled.Events.Patches.Generic
                     new(OpCodes.Dup),
                     new(OpCodes.Stloc_S, cameraBase.LocalIndex),
                     new(OpCodes.Brfalse_S, ret),
-                    new(OpCodes.Ldsfld, Field(typeof(Room), nameof(Room.RoomIdentifierToRoom))),
                     new(OpCodes.Ldarg_0),
                     new(OpCodes.Callvirt, PropertyGetter(typeof(Scp079Camera), nameof(Scp079Camera.Room))),
-                    new(OpCodes.Callvirt, Method(typeof(Dictionary<RoomIdentifier, Room>), "get_Item")),
+                    new(OpCodes.Call, Method(typeof(Room), nameof(Room.Get), new[] { typeof(RoomIdentifier) })),
                     new(OpCodes.Callvirt, PropertyGetter(typeof(Room), nameof(Room.CamerasValue))),
                     new(OpCodes.Ldloc_S, cameraBase.LocalIndex),
                     new(OpCodes.Newobj, GetDeclaredConstructors(typeof(Camera))[0]),

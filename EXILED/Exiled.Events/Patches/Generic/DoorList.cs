@@ -69,7 +69,7 @@ namespace Exiled.Events.Patches.Generic
             if (Door.DoorVariantToDoor.ContainsKey(doorVariant))
                 return;
 
-            List<Room> rooms = doorVariant.Rooms.Select(identifier => Room.RoomIdentifierToRoom[identifier]).ToList();
+            List<Room> rooms = doorVariant.Rooms.Select(Room.Get).Distinct().ToList();
 
             Door door = Door.Create(doorVariant, rooms);
 

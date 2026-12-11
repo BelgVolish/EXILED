@@ -358,5 +358,20 @@ namespace Exiled.API.Enums
         /// Heavy Containment Zone's T-intersection with a ramp in it.
         /// </summary>
         HczLoadingBay,
+
+        /// <summary>
+        /// Light Containment Zone's checkpoint C (SCP:SL 15.0).
+        /// </summary>
+        LczCheckpointC,
+
+        /// <summary>
+        /// Heavy Containment Zone's elevator C to Light Containment Zone (SCP:SL 15.0).
+        /// </summary>
+        HczElevatorC,
+
+        /// <summary>
+        /// Light Containment Zone's second greenhouse room (SCP:SL 15.0).
+        /// </summary>
+        LczPlants2,
     }
 }

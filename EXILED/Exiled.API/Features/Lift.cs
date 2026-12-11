@@ -149,6 +149,9 @@ namespace Exiled.API.Features
             ElevatorGroup.LczA01 or ElevatorGroup.LczA02 => ElevatorType.LczA,
             ElevatorGroup.LczB01 or ElevatorGroup.LczB02 => ElevatorType.LczB,
             ElevatorGroup.Nuke01 or ElevatorGroup.Nuke02 => ElevatorType.Nuke,
+            ElevatorGroup.LczC01 or ElevatorGroup.LczC02 => ElevatorType.LczC,
+            ElevatorGroup.Scp914 => ElevatorType.Scp914,
+            ElevatorGroup.SzMiniwaveSpawn01 or ElevatorGroup.SzMiniwaveSpawn02 or ElevatorGroup.SzMiniwaveSpawn03 or ElevatorGroup.SzMiniwaveSpawn04 or ElevatorGroup.SzMiniwaveSpawn05 => ElevatorType.Miniwave,
             _ => ElevatorType.Unknown,
         };
 

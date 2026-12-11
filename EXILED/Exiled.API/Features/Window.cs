@@ -213,41 +213,22 @@ namespace Exiled.API.Features
         /// <returns>A string containing Window-related data.</returns>
         public override string ToString() => $"{this.Type} ({this.Health}) [{this.IsBroken}] *{this.DisableScpDamage}*";
 
-        private GlassType GetGlassType() => this.Base.name.RemoveBracketsOnEndOfName() switch
+        private GlassType GetGlassType() => this.Room?.Type switch
         {
-            "B272sa" => this.Room?.Type switch
-            {
-                RoomType.LczGlassBox => GlassType.GR18,
-                RoomType.Lcz330 => GlassType.Scp330,
-                _ => GlassType.Unknown,
-            },
-            "GLASS" => this.Room?.Type switch
-            {
-                RoomType.Hcz079 => GlassType.Scp079,
-                RoomType.HczHid => GlassType.MicroHid,
-                RoomType.HczEzCheckpointA => GlassType.HczEzCheckpointA,
-                RoomType.HczEzCheckpointB => GlassType.HczEzCheckpointB,
-                RoomType.EzGateA when this.Base.name[7] == '5' => GlassType.GateAArmory,
-                RoomType.EzGateA => GlassType.GateAPit,
-                RoomType.HczLoadingBay => GlassType.HczLoadingBay,
-                _ => GlassType.Unknown,
-            },
-            "Window" => this.Room?.Type switch
-            {
-                RoomType.Hcz049 => GlassType.Scp049,
-                RoomType.Hcz127 => GlassType.Scp127,
-                RoomType.HczHid => GlassType.MicroHid,
-                RoomType.HczTestRoom => GlassType.TestRoom,
-                _ => GlassType.Unknown,
-            },
-            "Glass" => this.Room?.Type switch
-            {
-                RoomType.Hcz079 => GlassType.Scp079Trigger,
-                RoomType.HczHid => GlassType.MicroHid,
-                _ => GlassType.Unknown,
-            },
-            "glass" => GlassType.Scp079,
-            "VTGLASS" => GlassType.Plants,
+            RoomType.LczGlassBox => GlassType.GR18,
+            RoomType.Lcz330 => GlassType.Scp330,
+            RoomType.LczPlants => GlassType.Plants,
+            RoomType.Hcz049 => GlassType.Scp049,
+            RoomType.HczHid => GlassType.MicroHid,
+            RoomType.Hcz079 => this.Base.name.StartsWith("HCZ Recontainment Button") ? GlassType.Scp079Trigger : GlassType.Scp079,
+            RoomType.HczEzCheckpointA => GlassType.HczEzCheckpointA,
+            RoomType.HczEzCheckpointB => GlassType.HczEzCheckpointB,
+            RoomType.HczTestRoom => GlassType.TestRoom,
+            RoomType.Hcz127 => GlassType.Scp127,
+            RoomType.HczLoadingBay => GlassType.HczLoadingBay,
+            RoomType.LczPlants2 => GlassType.Plants2,
+            RoomType.EzGateB => GlassType.GateB,
+            RoomType.Surface => GlassType.Surface,
             _ => GlassType.Unknown,
         };
     }

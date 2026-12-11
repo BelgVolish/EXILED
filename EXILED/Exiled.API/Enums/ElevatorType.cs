@@ -53,5 +53,20 @@ namespace Exiled.API.Enums
         /// Heavy Containment Zone ServerRoom elevator.
         /// </summary>
         ServerRoom,
+
+        /// <summary>
+        /// Light Containment Zone checkpoint C elevator (SCP:SL 15.0).
+        /// </summary>
+        LczC,
+
+        /// <summary>
+        /// SCP-914 elevator (SCP:SL 15.0).
+        /// </summary>
+        Scp914,
+
+        /// <summary>
+        /// Surface miniwave spawn elevators (SCP:SL 15.0).
+        /// </summary>
+        Miniwave,
     }
 }

@@ -294,11 +294,12 @@ namespace Exiled.API.Features
 
         /// <summary>
         /// Gets a <see cref="Room"/> from a given <see cref="Identifier"/>.
+        /// A room nested in another room (the parts of the surface: Gate A, Gate B, CASSIE room, garage) belongs to the outer <see cref="Room"/>.
         /// </summary>
         /// <param name="roomIdentifier">The <see cref="Identifier"/> to search with.</param>
         /// <returns>The <see cref="Room"/> of the given identified, if any. Can be <see langword="null"/>.</returns>
         public static Room Get(RoomIdentifier roomIdentifier) => roomIdentifier == null ? null :
-            RoomIdentifierToRoom.TryGetValue(roomIdentifier, out Room room) ? room : null;
+            RoomIdentifierToRoom.TryGetValue(roomIdentifier, out Room room) ? room : roomIdentifier.GetComponentInParent<Room>();
 
         /// <summary>
         /// Gets a <see cref="Room"/> from a given <see cref="RoomIdentifier"/>.
@@ -557,7 +558,20 @@ namespace Exiled.API.Features
         /// We can add parameters to be set privately here.
         /// </summary>
         /// <param name="baseRoom">The Game Object to attach the Room component to.</param>
-        internal static void CreateComponent(GameObject baseRoom) => baseRoom.AddComponent<Room>().InternalCreate();
+        internal static void CreateComponent(GameObject baseRoom)
+        {
+            if (baseRoom.transform.parent != null && baseRoom.transform.parent.GetComponentInParent<RoomIdentifier>() != null)
+                return;
+
+            try
+            {
+                baseRoom.AddComponent<Room>().InternalCreate();
+            }
+            catch (Exception exception)
+            {
+                Log.Error($"Failed to create room {baseRoom.name}: {exception}");
+            }
+        }
 
         /// <summary>
         /// Factory method to complete all element inside a Room.
@@ -615,18 +629,20 @@ namespace Exiled.API.Features
             return TryRemovePostfixes(gameObject.name.RemoveBracketsOnEndOfName()) switch
             {
                 "PocketWorld" => RoomType.Pocket,
-                "Outside" => RoomType.Surface,
+                "SurfaceZone_ArtPass" => RoomType.Surface,
                 "LCZ_Cafe" => RoomType.LczCafe,
                 "LCZ_Toilets" => RoomType.LczToilets,
-                "LCZ_TCross" => RoomType.LczTCross,
+                "LCZ_TCross" or "LCZ_TCross_Closet" => RoomType.LczTCross,
                 "LCZ_Airlock" => RoomType.LczAirlock,
                 "LCZ_ChkpA" => RoomType.LczCheckpointA,
                 "LCZ_ChkpB" => RoomType.LczCheckpointB,
+                "LCZ_ChkpC" => RoomType.LczCheckpointC,
                 "LCZ_Plants" => RoomType.LczPlants,
+                "LCZ_Plants_2" => RoomType.LczPlants2,
                 "LCZ_Straight" => RoomType.LczStraight,
                 "LCZ_Armory" => RoomType.LczArmory,
                 "LCZ_Crossing" => RoomType.LczCrossing,
-                "LCZ_Curve" => RoomType.LczCurve,
+                "LCZ_Curve" or "LCZ_Curve_Closet" => RoomType.LczCurve,
                 "LCZ_173" => RoomType.Lcz173,
                 "LCZ_330" => RoomType.Lcz330,
                 "LCZ_372" => RoomType.LczGlassBox,
@@ -649,12 +665,14 @@ namespace Exiled.API.Features
                 "HCZ_Intersection" => RoomType.HczIntersection,
                 "HCZ_Intersection_Junk" => RoomType.HczIntersectionJunk,
                 "HCZ_Corner_Deep" => RoomType.HczCornerDeep,
+                { } name when name.StartsWith("HCZ_Corner_Deep Variant") => RoomType.HczCornerDeep,
                 "HCZ_Straight" => RoomType.HczStraight,
                 "HCZ_Straight_C" => RoomType.HczStraightC,
                 "HCZ_Straight_PipeRoom"=> RoomType.HczStraightPipeRoom,
                 "HCZ_Straight Variant" => RoomType.HczStraightVariant,
                 "HCZ_ChkpA" => RoomType.HczElevatorA,
                 "HCZ_ChkpB" => RoomType.HczElevatorB,
+                "HCZ_ChkpC" => RoomType.HczElevatorC,
                 "HCZ_127" => RoomType.Hcz127,
                 "HCZ_ServerRoom" => RoomType.HczServerRoom,
                 "HCZ_Intersection_Ramp" => RoomType.HczLoadingBay,
