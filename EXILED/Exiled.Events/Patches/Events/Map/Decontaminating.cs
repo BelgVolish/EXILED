@@ -7,10 +7,6 @@
 
 namespace Exiled.Events.Patches.Events.Map
 {
-    using System.Collections.Generic;
-    using System.Reflection.Emit;
-
-    using API.Features.Pools;
     using Exiled.Events.Attributes;
     using Exiled.Events.EventArgs.Map;
 
@@ -20,46 +16,24 @@ namespace Exiled.Events.Patches.Events.Map
 
     using LightContainmentZoneDecontamination;
 
-    using static HarmonyLib.AccessTools;
-
     /// <summary>
-    /// Patches <see cref="DecontaminationController.FinishDecontamination" />.
+    /// Patches <see cref="DecontaminationController.DecontaminationOverride" /> setter.
     /// Adds the <see cref="Map.Decontaminating" /> event.
     /// </summary>
     [EventPatch(typeof(Map), nameof(Map.Decontaminating))]
-    [HarmonyPatch(typeof(DecontaminationController), nameof(DecontaminationController.FinishDecontamination))]
+    [HarmonyPatch(typeof(DecontaminationController), nameof(DecontaminationController.DecontaminationOverride), MethodType.Setter)]
     internal static class Decontaminating
     {
-        private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
+        private static bool Prefix(DecontaminationStatus value)
         {
-            List<CodeInstruction> newInstructions = ListPool<CodeInstruction>.Pool.Get(instructions);
+            if (value != DecontaminationStatus.Decontaminating)
+                return true;
 
-            Label returnLabel = newInstructions[newInstructions.Count - 1].labels[0];
+            DecontaminatingEventArgs ev = new();
 
-            newInstructions.InsertRange(
-                0,
-                new CodeInstruction[]
-                {
-                    // true
-                    new(OpCodes.Ldc_I4_1),
+            Map.OnDecontaminating(ev);
 
-                    // DecontaminatingEventArgs ev = new(bool)
-                    new(OpCodes.Newobj, GetDeclaredConstructors(typeof(DecontaminatingEventArgs))[0]),
-                    new(OpCodes.Dup),
-
-                    // Map.OnDecontaminating(ev)
-                    new(OpCodes.Call, Method(typeof(Map), nameof(Map.OnDecontaminating))),
-
-                    // if (!ev.IsAllowed)
-                    //    return;
-                    new(OpCodes.Callvirt, PropertyGetter(typeof(DecontaminatingEventArgs), nameof(DecontaminatingEventArgs.IsAllowed))),
-                    new(OpCodes.Brfalse, returnLabel),
-                });
-
-            for (int z = 0; z < newInstructions.Count; z++)
-                yield return newInstructions[z];
-
-            ListPool<CodeInstruction>.Pool.Return(newInstructions);
+            return ev.IsAllowed;
         }
     }
 }
