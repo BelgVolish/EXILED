@@ -24,6 +24,7 @@ namespace Exiled.API.Features
 
     using Interactables.Interobjects;
     using InventorySystem;
+    using InventorySystem.Items;
     using InventorySystem.Items.Pickups;
     using InventorySystem.Items.ThrowableProjectiles;
     using Items;
@@ -56,8 +57,8 @@ namespace Exiled.API.Features
         /// Gets a value indicating whether decontamination phase is in the light containment zone.
         /// </summary>
         public static DecontaminationState DecontaminationState =>
-            DecontaminationController.Singleton.DecontaminationOverride is DecontaminationController.DecontaminationStatus.Disabled ?
-            DecontaminationState.Disabled : (DecontaminationState)DecontaminationController.Singleton._nextPhase;
+            DecontaminationController.Singleton.DecontaminationOverride is DecontaminationStatus.Disabled ?
+            DecontaminationState.Disabled : (DecontaminationState)Array.IndexOf(DecontaminationController.Singleton.DecontaminationPhases, DecontaminationController.Singleton._currentPhase);
 
         /// <summary>
         /// Gets the remaining time for the decontamination process.
@@ -65,7 +66,7 @@ namespace Exiled.API.Features
         /// <returns>
         /// The remaining time in seconds for the decontamination process.
         /// </returns>
-        public static float RemainingDecontaminationTime => Mathf.Max(0, (float)(DecontaminationController.Singleton.DecontaminationPhases[DecontaminationController.Singleton.DecontaminationPhases.Length - 1].TimeTrigger - DecontaminationController.GetServerTime));
+        public static float RemainingDecontaminationTime => Mathf.Max(0, (float)(DecontaminationController.Singleton.DecontaminationPhases[DecontaminationController.Singleton.DecontaminationPhases.Length - 1].TimeTrigger - DecontaminationController.ElapsedTime));
 
         /// <summary>
         /// Gets all <see cref="PocketDimensionTeleport"/> objects.
@@ -105,11 +106,11 @@ namespace Exiled.API.Features
         /// </summary>
         public static bool IsDecontaminationEnabled
         {
-            get => DecontaminationController.Singleton.DecontaminationOverride == DecontaminationController.DecontaminationStatus.None;
+            get => DecontaminationController.Singleton.DecontaminationOverride == DecontaminationStatus.Countdown;
             set =>
                 DecontaminationController.Singleton.DecontaminationOverride = value
-                    ? DecontaminationController.DecontaminationStatus.None
-                    : DecontaminationController.DecontaminationStatus.Disabled;
+                    ? DecontaminationStatus.Countdown
+                    : DecontaminationStatus.Disabled;
         }
 
         /// <summary>
@@ -125,7 +126,7 @@ namespace Exiled.API.Features
         /// <summary>
         /// Gets the <see cref="global::SqueakSpawner"/>.
         /// </summary>
-        public static SqueakSpawner SqueakSpawner => field ??= Object.FindFirstObjectByType<SqueakSpawner>();
+        public static SqueakSpawner SqueakSpawner => field ??= Object.FindAnyObjectByType<SqueakSpawner>();
 
         /// <summary>
         /// Sends a staff message to all players online with <see cref="PlayerPermissions.AdminChat"/> permission.
@@ -262,7 +263,7 @@ namespace Exiled.API.Features
             if (!AlphaWarheadController.SingletonSet)
                 return false;
 
-            AlphaWarheadController.Singleton.RpcShake(achieve);
+            AlphaWarheadController.Singleton.RpcDetonate(achieve);
             return true;
         }
 
@@ -273,7 +274,7 @@ namespace Exiled.API.Features
         /// <returns><c>true</c> if an ElevatorSquish instance was found; otherwise, <c>false</c>.</returns>
         public static bool PlaySquishSound(Vector3 position)
         {
-            ElevatorSquish squishInstance = Object.FindFirstObjectByType<ElevatorSquish>();
+            ElevatorSquish squishInstance = Object.FindAnyObjectByType<ElevatorSquish>();
 
             if (squishInstance == null)
                 return false;

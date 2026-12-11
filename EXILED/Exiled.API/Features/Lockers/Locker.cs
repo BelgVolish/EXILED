@@ -16,6 +16,7 @@ namespace Exiled.API.Features.Lockers
     using Exiled.API.Features.Pickups;
     using Exiled.API.Interfaces;
 
+    using InventorySystem.Items;
     using InventorySystem.Items.Pickups;
     using MapGeneration.Distributors;
 
@@ -41,7 +42,7 @@ namespace Exiled.API.Features.Lockers
         public Locker(BaseLocker locker)
         {
             this.Base = locker;
-            this.PositionSync = locker.GetComponent<StructurePositionSync>();
+            this.PositionSync = locker.GetComponent<SpawnableStructure>();
             BaseToExiledLockers.Add(locker, this);
 
             this.Chambers = locker.Chambers.Select(x => new Chamber(x, this)).ToList();
@@ -82,7 +83,6 @@ namespace Exiled.API.Features.Lockers
             set
             {
                 this.Base.transform.position = value;
-                this.PositionSync.Network_position = value;
                 ((IStructureSync)this).Respawn();
             }
         }
@@ -97,13 +97,12 @@ namespace Exiled.API.Features.Lockers
             set
             {
                 this.Base.transform.rotation = Quaternion.Euler(0, value.eulerAngles.y, 0);
-                this.PositionSync.Network_rotationY = (sbyte)Mathf.RoundToInt(value.eulerAngles.y / 5.625F);
                 ((IStructureSync)this).Respawn();
             }
         }
 
         /// <inheritdoc cref="IStructureSync.PositionSync"/>
-        public StructurePositionSync PositionSync { get; }
+        public SpawnableStructure PositionSync { get; }
 
         /// <summary>
         /// Gets the <see cref="Features.Room"/> in which the <see cref="Locker"/> is located.

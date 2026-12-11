@@ -41,6 +41,7 @@ namespace Exiled.API.Features
     using InventorySystem.Items.Firearms.Attachments;
     using InventorySystem.Items.Firearms.Modules;
     using InventorySystem.Items.Firearms.ShotEvents;
+    using InventorySystem.Items.Identifiers;
     using InventorySystem.Items.Usables;
     using InventorySystem.Items.Usables.Scp330;
     using MapGeneration.Distributors;
@@ -2357,7 +2358,7 @@ namespace Exiled.API.Features
         /// <param name="force">The throw force.</param>
         /// <param name="armorPenetration">The armor penetration amount.</param>
         public void Hurt(Player attacker, float damage, Vector3 force = default, int armorPenetration = 0) =>
-            Hurt(new ExplosionDamageHandler(attacker.Footprint, force, damage, armorPenetration, ExplosionType.Grenade));
+            Hurt(new ExplosionDamageHandler(attacker.Footprint, Footprint, force, damage, armorPenetration, ExplosionType.Grenade));
 
         /// <summary>
         /// Hurts the player.
@@ -3330,7 +3331,7 @@ namespace Exiled.API.Features
             if (!AlphaWarheadController.SingletonSet)
                 return false;
 
-            MirrorExtensions.SendFakeTargetRpc(this, AlphaWarheadController.Singleton.netIdentity, typeof(AlphaWarheadController), nameof(AlphaWarheadController.RpcShake), achieve);
+            MirrorExtensions.SendFakeTargetRpc(this, AlphaWarheadController.Singleton.netIdentity, typeof(AlphaWarheadController), nameof(AlphaWarheadController.RpcDetonate), achieve);
             return true;
         }
 
@@ -3341,7 +3342,7 @@ namespace Exiled.API.Features
         /// <returns><c>true</c> if an ElevatorSquish instance was found; otherwise, <c>false</c>.</returns>
         public bool PlaySquishSound(Vector3 position)
         {
-            ElevatorSquish squishInstance = UnityEngine.Object.FindFirstObjectByType<ElevatorSquish>();
+            ElevatorSquish squishInstance = UnityEngine.Object.FindAnyObjectByType<ElevatorSquish>();
 
             if (squishInstance == null)
                 return false;
@@ -3411,7 +3412,7 @@ namespace Exiled.API.Features
         /// </summary>
         /// <remarks>This will only function if the player's <see cref="FpcRole.IsHumeShieldedRole"/> is <see langword="true"/>.</remarks>
         public void PlayShieldBreakSound()
-        => new PlayerRoles.PlayableScps.HumeShield.DynamicHumeShieldController.ShieldBreakMessage() { Target = ReferenceHub }.SendToAuthenticated();
+        => new PlayerRoles.PlayableScps.HumeShield.DynamicHumeShieldController.ShieldBreakMessage() { TargetNetId = NetId }.SendToAuthenticated();
 
         /// <summary>
         /// Gets a <see cref="StatBase"/> module from the player's <see cref="PlayerStats"/> component.
@@ -3819,12 +3820,23 @@ namespace Exiled.API.Features
         /// <param name="delay">Player reconnection delay.</param>
         /// <param name="reconnect">Whether player should be reconnected.</param>
         /// <param name="roundRestartType">Type of round restart.</param>
-        public void Reconnect(ushort newPort = 0, float delay = 5, bool reconnect = true, RoundRestartType roundRestartType = RoundRestartType.FullRestart)
+        public void Reconnect(ushort newPort = 0, float delay = 5, bool reconnect = true, RoundRestartType roundRestartType = RoundRestartType.ServerRebootRestart)
         {
-            if (newPort != 0)
-                roundRestartType = newPort == Server.Port && roundRestartType is RoundRestartType.RedirectRestart ? RoundRestartType.FullRestart : RoundRestartType.RedirectRestart;
+            if (!reconnect)
+            {
+                Connection.Disconnect();
+                return;
+            }
 
-            Connection.Send(new RoundRestartMessage(roundRestartType, delay, newPort, reconnect, false));
+            if (newPort != 0)
+                roundRestartType = newPort == Server.Port && roundRestartType is RoundRestartType.RedirectRestart ? RoundRestartType.ServerRebootRestart : RoundRestartType.RedirectRestart;
+
+            Connection.Send(roundRestartType switch
+            {
+                RoundRestartType.RedirectRestart => new RoundRestartMessage(newPort, delay),
+                RoundRestartType.ServerRebootRestart => new RoundRestartMessage(delay),
+                _ => default(RoundRestartMessage),
+            });
         }
 
         /// <inheritdoc cref="MirrorExtensions.PlayGunSound(Player, Vector3, ItemType, byte, byte)"/>

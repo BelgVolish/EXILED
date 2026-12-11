@@ -46,8 +46,8 @@ namespace Exiled.API.Features.Toys
         /// </summary>
         public PrimitiveType Type
         {
-            get => this.Base.NetworkPrimitiveType;
-            set => this.Base.NetworkPrimitiveType = value;
+            get => (PrimitiveType)this.Base.NetworkPrimitiveType;
+            set => this.Base.NetworkPrimitiveType = (PrimitiveToyType)value;
         }
 
         /// <summary>
@@ -151,7 +151,7 @@ namespace Exiled.API.Features.Toys
             primitive.Rotation = Quaternion.Euler(rotation ?? Vector3.zero);
             primitive.Scale = scale ?? Vector3.one;
 
-            primitive.Base.NetworkPrimitiveType = primitiveType;
+            primitive.Base.NetworkPrimitiveType = (PrimitiveToyType)primitiveType;
             primitive.Color = color ?? Color.gray;
 
             if (spawn)
@@ -180,7 +180,7 @@ namespace Exiled.API.Features.Toys
             primitive.Scale = scale ?? Vector3.one;
             primitive.Flags = flags;
 
-            primitive.Base.NetworkPrimitiveType = primitiveType;
+            primitive.Base.NetworkPrimitiveType = (PrimitiveToyType)primitiveType;
             primitive.Color = color ?? Color.gray;
 
             if (spawn)
@@ -203,7 +203,7 @@ namespace Exiled.API.Features.Toys
             primitive.Scale = primitiveSettings.Scale;
             primitive.Flags = primitiveSettings.Flags;
 
-            primitive.Base.NetworkPrimitiveType = primitiveSettings.PrimitiveType;
+            primitive.Base.NetworkPrimitiveType = (PrimitiveToyType)primitiveSettings.PrimitiveType;
             primitive.Color = primitiveSettings.Color;
             primitive.IsStatic = primitiveSettings.IsStatic;
 

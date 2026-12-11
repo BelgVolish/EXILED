@@ -13,6 +13,7 @@ namespace Exiled.API.Features.DamageHandlers
     using Exiled.API.Features.Pickups.Projectiles;
 
     using Footprinting;
+    using InventorySystem.Items;
     using InventorySystem.Items.Scp1509;
     using Items;
     using PlayerRoles;
@@ -128,7 +129,7 @@ namespace Exiled.API.Features.DamageHandlers
                     this.Base = new MicroHidDamageHandler(damage, microHidOwner);
                     break;
                 case DamageType.Explosion:
-                    this.Base = new ExplosionDamageHandler(attacker.Footprint, UnityEngine.Vector3.zero, damage, 0, ExplosionType.Grenade);
+                    this.Base = new ExplosionDamageHandler(attacker.Footprint, player.Footprint, UnityEngine.Vector3.zero, damage, 0, ExplosionType.Grenade);
                     break;
                 case DamageType.Firearm:
                 case DamageType.AK:

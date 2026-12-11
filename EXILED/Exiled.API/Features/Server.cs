@@ -285,7 +285,7 @@ namespace Exiled.API.Features
         /// <remarks>If the returned value is <see langword="false"/>, the server won't restart.</remarks>
         public static bool RestartRedirect(ushort redirectPort)
         {
-            NetworkServer.SendToAll(new RoundRestartMessage(RoundRestartType.RedirectRestart, 0.0f, redirectPort, true, false));
+            NetworkServer.SendToAll(new RoundRestartMessage(redirectPort, 0.0f));
             Timing.CallDelayed(0.5f, Restart);
 
             return true;
@@ -300,7 +300,7 @@ namespace Exiled.API.Features
         /// <param name="restartAction">Specifies the action to perform after the restart.</param>
         public static void RestartRedirect(ushort redirectPort, bool fastRestart, bool overrideRestartAction = false, ServerStatic.NextRoundAction restartAction = ServerStatic.NextRoundAction.DoNothing)
         {
-            NetworkServer.SendToAll(new RoundRestartMessage(RoundRestartType.RedirectRestart, 0.0f, redirectPort, true, false));
+            NetworkServer.SendToAll(new RoundRestartMessage(redirectPort, 0.0f));
             Timing.CallDelayed(0.5f, () => { Restart(fastRestart, overrideRestartAction, restartAction); });
         }
 
@@ -312,7 +312,7 @@ namespace Exiled.API.Features
         /// <remarks>If the returned value is <see langword="false"/>, the server won't shutdown.</remarks>
         public static bool ShutdownRedirect(ushort redirectPort)
         {
-            NetworkServer.SendToAll(new RoundRestartMessage(RoundRestartType.RedirectRestart, 0.0f, redirectPort, true, false));
+            NetworkServer.SendToAll(new RoundRestartMessage(redirectPort, 0.0f));
             Timing.CallDelayed(0.5f, Shutdown);
 
             return true;
@@ -326,7 +326,7 @@ namespace Exiled.API.Features
         /// <param name="suppressShutdownBroadcast">Indicates whether to suppress the broadcast notification about the shutdown.</param>
         public static void ShutdownRedirect(ushort redirectPort, bool quit, bool suppressShutdownBroadcast = false)
         {
-            NetworkServer.SendToAll(new RoundRestartMessage(RoundRestartType.RedirectRestart, 0.0f, redirectPort, true, false));
+            NetworkServer.SendToAll(new RoundRestartMessage(redirectPort, 0.0f));
             Timing.CallDelayed(0.5f, () => { Shutdown(quit, suppressShutdownBroadcast); });
         }
 

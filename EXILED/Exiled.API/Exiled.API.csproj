@@ -32,6 +32,7 @@
         <Reference Include="Northwood.Versioning"><HintPath>$(EXILED_REFERENCES)\Northwood.Versioning.dll</HintPath><Private>False</Private></Reference>
         <Reference Include="Northwood.Centrals"><HintPath>$(EXILED_REFERENCES)\Northwood.Centrals.dll</HintPath><Private>False</Private></Reference>
         <Reference Include="Northwood.UnityTools"><HintPath>$(EXILED_REFERENCES)\Northwood.UnityTools.dll</HintPath><Private>False</Private></Reference>
+        <Reference Include="DiscordGameSDK"><HintPath>$(EXILED_REFERENCES)\DiscordGameSDK.dll</HintPath><Private>False</Private></Reference>
         <Reference Include="CommandSystem.Core" HintPath="$(EXILED_REFERENCES)\CommandSystem.Core.dll" Private="false" />
         <Reference Include="Exiled.CustomRoles">
           <HintPath>$(EXILED_REFERENCES)\Exiled.CustomRoles.dll</HintPath>

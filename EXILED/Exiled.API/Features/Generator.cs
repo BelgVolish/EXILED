@@ -35,7 +35,7 @@ namespace Exiled.API.Features
         internal Generator(Scp079Generator scp079Generator)
         {
             this.Base = scp079Generator;
-            this.PositionSync = scp079Generator.GetComponent<StructurePositionSync>();
+            this.PositionSync = scp079Generator.GetComponent<SpawnableStructure>();
             Scp079GeneratorToGenerator.Add(scp079Generator, this);
         }
 
@@ -115,7 +115,7 @@ namespace Exiled.API.Features
         /// </summary>
         public bool IsOpen
         {
-            get => this.Base.HasFlag(this.Base.Network_flags, Scp079Generator.GeneratorFlags.Open);
+            get => GeneratorBase.HasFlag(this.Base.Network_flags, Scp079Generator.GeneratorFlags.Open);
             set => this.Base.ServerSetFlag(Scp079Generator.GeneratorFlags.Open, value);
         }
 
@@ -124,7 +124,7 @@ namespace Exiled.API.Features
         /// </summary>
         public bool IsUnlocked
         {
-            get => this.Base.HasFlag(this.Base.Network_flags, Scp079Generator.GeneratorFlags.Unlocked);
+            get => GeneratorBase.HasFlag(this.Base.Network_flags, Scp079Generator.GeneratorFlags.Unlocked);
             set => this.Base.ServerSetFlag(Scp079Generator.GeneratorFlags.Unlocked, value);
         }
 
@@ -196,8 +196,8 @@ namespace Exiled.API.Features
         /// </summary>
         public Player LastActivator
         {
-            get => Player.Get(this.Base._lastActivator.Hub);
-            set => this.Base._lastActivator = value.Footprint;
+            get => Player.Get(this.Base.LastActivator.Hub);
+            set => this.Base.LastActivator = value.Footprint;
         }
 
         /// <summary>
@@ -209,7 +209,6 @@ namespace Exiled.API.Features
             set
             {
                 this.Base.transform.position = value;
-                this.PositionSync.Network_position = value;
                 ((IStructureSync)this).Respawn();
             }
         }
@@ -224,13 +223,12 @@ namespace Exiled.API.Features
             set
             {
                 this.Base.transform.rotation = Quaternion.Euler(0, value.eulerAngles.y, 0);
-                this.PositionSync.Network_rotationY = (sbyte)Mathf.RoundToInt(value.eulerAngles.y / 5.625F);
                 ((IStructureSync)this).Respawn();
             }
         }
 
         /// <inheritdoc cref="IStructureSync.PositionSync"/>
-        public StructurePositionSync PositionSync { get; }
+        public SpawnableStructure PositionSync { get; }
 
         /// <summary>
         /// Gets or sets the required permissions to interact with the generator.
@@ -265,7 +263,7 @@ namespace Exiled.API.Features
         /// <param name="state">The <see cref="GeneratorState"/> to search for.</param>
         /// <returns>The <see cref="Generator"/> with the given <see cref="GeneratorState"/> or <see langword="null"/> if not found.</returns>
         public static IEnumerable<Generator> Get(GeneratorState state)
-            => List.Where(generator => generator.Base.HasFlag(generator.Base.Network_flags, (Scp079Generator.GeneratorFlags)state));
+            => List.Where(generator => GeneratorBase.HasFlag(generator.Base.Network_flags, (Scp079Generator.GeneratorFlags)state));
 
         /// <summary>
         /// Gets a <see cref="IEnumerable{T}"/> of <see cref="Generator"/> filtered based on a predicate.

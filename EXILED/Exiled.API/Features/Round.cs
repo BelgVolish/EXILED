@@ -197,9 +197,7 @@ namespace Exiled.API.Features
         /// Restarts the round with custom settings.
         /// </summary>
         /// <param name="fastRestart">
-        /// Indicates whether it'll be a fast restart.
-        /// If it's a fast restart, then players won't be reconnected from
-        /// the server; otherwise, they will.
+        /// Not used since SCP:SL 15.0: the game has a single round restart mode, players stay connected.
         /// </param>
         /// <param name="overrideRestartAction">
         /// Overrides a value of <see cref="ServerStatic.NextRoundAction"/>.
@@ -218,14 +216,7 @@ namespace Exiled.API.Features
             if (overrideRestartAction)
                 ServerStatic.StopNextRound = restartAction;
 
-            // Great hack since the game has no
-            // hard dependency on 'CustomNetworkManager.EnableFastRestart'
-            bool oldValue = CustomNetworkManager.EnableFastRestart;
-            CustomNetworkManager.EnableFastRestart = fastRestart;
-
-            RoundRestart.InitiateRoundRestart();
-
-            CustomNetworkManager.EnableFastRestart = oldValue;
+            RoundRestart.ServerRestartRound();
         }
 
         /// <summary>

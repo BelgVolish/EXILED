@@ -135,7 +135,7 @@ namespace Exiled.API.Features
         /// <summary>
         /// Gets the <see cref="UnityEngine.Bounds"/> representing the space inside the lift.
         /// </summary>
-        public Bounds Bounds => (Bounds)this.Base.WorldspaceBounds;
+        public Bounds Bounds => new(this.Base.WorldspaceBounds.Origin, this.Base.WorldspaceBounds.Extents);
 
         /// <summary>
         /// Gets the lift's <see cref="ElevatorType"/>.
@@ -177,14 +177,14 @@ namespace Exiled.API.Features
         /// </summary>
         public float AnimationTime
         {
-            get => this.Base._animationTime;
-            set => this.Base._animationTime = value;
+            get => this.Base._travelTime;
+            set => this.Base._travelTime = value;
         }
 
         /// <summary>
         /// Gets the <see cref="RotationTime"/>.
         /// </summary>
-        public float RotationTime => this.Base._rotationTime;
+        public float RotationTime => this.Base is StandardElevatorChamber standard ? standard._rotationTime : 0;
 
         /// <summary>
         /// Gets the <see cref="DoorOpenTime"/>.

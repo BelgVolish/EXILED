@@ -12,6 +12,7 @@ namespace Exiled.API.Extensions
 
     using Enums;
     using Features;
+    using InventorySystem.Items;
     using InventorySystem.Items.Scp1509;
     using PlayerRoles.PlayableScps.Scp1507;
     using PlayerRoles.PlayableScps.Scp3114;

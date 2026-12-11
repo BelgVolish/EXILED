@@ -19,6 +19,7 @@ namespace Exiled.API.Features
     using MapGeneration;
     using MapGeneration.Holidays;
     using MapGeneration.Rooms;
+    using MapGeneration.Spawnables;
     using MEC;
     using Mirror;
     using PlayerRoles.PlayableScps.Scp079;
@@ -578,7 +579,7 @@ namespace Exiled.API.Features
 
             RoomLightControllers = RoomLightControllersValue.AsReadOnly();
 
-            GetComponentsInChildren<BreakableWindow>().ForEach(component =>
+            GetComponentsInChildren<BreakableGlass>().ForEach(component =>
             {
                 Window window = new(component, this);
                 window.Room.WindowsValue.Add(window);

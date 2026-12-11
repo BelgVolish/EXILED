@@ -15,6 +15,7 @@ namespace Exiled.API.Features.DamageHandlers
     using Enums;
     using Exiled.API.Features.Items;
     using Extensions;
+    using InventorySystem.Items;
     using InventorySystem.Items.Scp1509;
     using PlayerRoles.PlayableScps.Scp1507;
     using PlayerRoles.PlayableScps.Scp3114;

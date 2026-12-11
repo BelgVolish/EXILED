@@ -19,6 +19,7 @@ namespace Exiled.API.Features.Items
     using InventorySystem.Items.Armor;
     using InventorySystem.Items.Autosync;
     using InventorySystem.Items.Firearms.Ammo;
+    using InventorySystem.Items.Identifiers;
     using InventorySystem.Items.Jailbird;
     using InventorySystem.Items.Keycards;
     using InventorySystem.Items.MarshmallowMan;
@@ -125,9 +126,14 @@ namespace Exiled.API.Features.Items
         public ItemCategory Category => this.Base.Category;
 
         /// <summary>
-        /// Gets the <see cref="ItemTierFlags"/> of the item.
+        /// Gets the <see cref="ItemRarity"/> of the item.
         /// </summary>
-        public ItemTierFlags TierFlags => this.Base.TierFlags;
+        public ItemRarity Rarity => this.Base.Rarity;
+
+        /// <summary>
+        /// Gets the <see cref="ItemFlags"/> of the item.
+        /// </summary>
+        public ItemFlags Flags => this.Base.Flags;
 
         /// <summary>
         /// Gets the Weight of the item.

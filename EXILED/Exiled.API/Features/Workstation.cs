@@ -37,7 +37,7 @@ namespace Exiled.API.Features
         {
             WorkstationControllerToWorkstation.Add(workstationController, this);
             this.Base = workstationController;
-            this.PositionSync = workstationController.GetComponent<StructurePositionSync>();
+            this.PositionSync = workstationController.GetComponent<SpawnableStructure>();
         }
 
         /// <summary>
@@ -79,7 +79,6 @@ namespace Exiled.API.Features
             set
             {
                 this.Base.transform.position = value;
-                this.PositionSync.Network_position = value;
                 ((IStructureSync)this).Respawn();
             }
         }
@@ -94,13 +93,12 @@ namespace Exiled.API.Features
             set
             {
                 this.Base.transform.rotation = Quaternion.Euler(0, value.eulerAngles.y, 0);
-                this.PositionSync.Network_rotationY = (sbyte)Mathf.RoundToInt(value.eulerAngles.y / 5.625F);
                 ((IStructureSync)this).Respawn();
             }
         }
 
         /// <inheritdoc cref="IStructureSync.PositionSync"/>
-        public StructurePositionSync PositionSync { get; }
+        public SpawnableStructure PositionSync { get; }
 
         /// <summary>
         /// Gets or sets the status of the workstation.

@@ -84,7 +84,7 @@ namespace Exiled.API.Features
         /// <summary>
         /// Gets the tesla gate's rotation.
         /// </summary>
-        public Quaternion Rotation => Quaternion.Euler(this.Base.localRotation);
+        public Quaternion Rotation => this.Transform.localRotation;
 
         /// <summary>
         /// Gets the tesla gate's <see cref="Features.Room"/> which is located in.
@@ -171,8 +171,8 @@ namespace Exiled.API.Features
         /// </summary>
         public bool UseInstantBurst
         {
-            get => this.Base.next079burst;
-            set => this.Base.next079burst = value;
+            get => this.Base.nextBurst;
+            set => this.Base.nextBurst = value;
         }
 
         /// <summary>
@@ -242,7 +242,7 @@ namespace Exiled.API.Features
         public void Trigger(bool isInstantBurst = false)
         {
             if (isInstantBurst)
-                this.Base.RpcInstantBurst();
+                this.Base.RpcInstantBurst(BaseTeslaGate.TriggerReason.Custom);
             else
                 this.Base.ServerSideCode();
         }
@@ -253,7 +253,7 @@ namespace Exiled.API.Features
         public void ForceTrigger()
         {
             Timing.RunCoroutine(this.Base.ServerSideWaitForAnimation());
-            this.Base.RpcPlayAnimation();
+            this.Base.RpcPlayAnimation(BaseTeslaGate.TriggerReason.Custom);
         }
 
         /// <summary>

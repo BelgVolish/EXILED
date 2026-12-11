@@ -212,8 +212,8 @@ namespace Exiled.API.Features.Roles
         /// </summary>
         public Camera Camera
         {
-            get => Camera.Get(this.Base.CurrentCamera) ?? Camera.Get(CameraType.Hcz079ContChamber);
-            set => this.Base._curCamSync.CurrentCamera = value.Base;
+            get => Camera.Get(this.CurrentCameraSync.TryGetCurrentCamera(out Scp079Camera camera) ? camera : null) ?? Camera.Get(CameraType.Hcz079ContChamber);
+            set => this.CurrentCameraSync.SetCurrentCamera(value.Base);
         }
 
         /// <summary>
@@ -229,7 +229,7 @@ namespace Exiled.API.Features.Roles
         /// <summary>
         /// Gets the speaker SCP-079 is currently using. Can be <see langword="null"/>.
         /// </summary>
-        public Scp079Speaker Speaker => Scp079Speaker.TryGetSpeaker(this.Base.CurrentCamera, out Scp079Speaker speaker) ? speaker : null;
+        public Scp079Speaker Speaker => this.CurrentCameraSync.TryGetCurrentCamera(out Scp079Camera camera) && Scp079Speaker.TryGetSpeaker(camera, out Scp079Speaker speaker) ? speaker : null;
 
         /// <summary>
         /// Gets the doors SCP-079 has locked. Can be <see langword="null"/>.
@@ -587,7 +587,11 @@ namespace Exiled.API.Features.Roles
         /// <summary>
         /// Trigger the Lockdown Room Ability to lock the current room.
         /// </summary>
-        public void LockdownRoom() => this.LockdownRoomAbility.ServerInitLockdown();
+        public void LockdownRoom()
+        {
+            if (this.CurrentCameraSync.TryGetCurrentCamera(out Scp079Camera cam))
+                this.LockdownRoomAbility.ServerInitLockdown(cam.Room);
+        }
 
         /// <summary>
         /// Cancels the Actual Lockdown.
@@ -600,7 +604,9 @@ namespace Exiled.API.Features.Roles
         /// <param name="consumeEnergy">Indicates if the energy cost should be consume or not.</param>
         public void ActivateTesla(bool consumeEnergy = true)
         {
-            Scp079Camera cam = this.CurrentCameraSync.CurrentCamera;
+            if (!this.CurrentCameraSync.TryGetCurrentCamera(out Scp079Camera cam))
+                return;
+
             this.RewardManager.MarkRoom(cam.Room);
 
             if (!global::TeslaGate.AllGates.TryGetFirst(x => cam.Position.TryGetRoom(out RoomIdentifier camRoom) && x.transform.position.TryGetRoom(out RoomIdentifier teslaRoom) && camRoom == teslaRoom, out global::TeslaGate teslaGate))
@@ -609,7 +615,7 @@ namespace Exiled.API.Features.Roles
             if (consumeEnergy)
                 this.AuxManager.CurrentAux -= this.TeslaAbility._cost;
 
-            teslaGate.RpcInstantBurst();
+            teslaGate.RpcInstantBurst(global::TeslaGate.TriggerReason.Scp079);
             this.TeslaAbility._nextUseTime = NetworkTime.time + this.TeslaAbility._cooldown;
             this.TeslaAbility.ServerSendRpc(false);
         }

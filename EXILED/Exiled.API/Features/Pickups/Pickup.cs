@@ -20,6 +20,7 @@ namespace Exiled.API.Features.Pickups
     using Exiled.API.Interfaces;
     using InventorySystem;
     using InventorySystem.Items;
+    using InventorySystem.Items.Identifiers;
     using InventorySystem.Items.Pickups;
     using InventorySystem.Items.ThrowableProjectiles;
     using InventorySystem.Items.Usables.Scp244;

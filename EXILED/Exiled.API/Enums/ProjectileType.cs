@@ -10,6 +10,7 @@ namespace Exiled.API.Enums
     using System;
 
     using Extensions;
+    using InventorySystem.Items;
 
     /// <summary>
     /// Projectile types.

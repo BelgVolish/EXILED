@@ -13,6 +13,7 @@ namespace Exiled.API.Features.Items
     using Exiled.API.Interfaces;
     using InventorySystem.Items;
     using InventorySystem.Items.Autosync;
+    using InventorySystem.Items.Identifiers;
     using InventorySystem.Items.Jailbird;
     using Mirror;
     using UnityEngine;

@@ -30,7 +30,7 @@ namespace Exiled.API.Features.Doors
             this.Base = door;
             this.Lift = Lift.Get(x => x.Group == this.Group).FirstOrDefault();
 
-            this.Panel = Object.FindObjectsByType<ElevatorPanel>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(x => x._door == door);
+            this.Panel = Object.FindObjectsByType<ElevatorPanel>(FindObjectsInactive.Include).FirstOrDefault(x => x._door == door);
         }
 
         /// <summary>

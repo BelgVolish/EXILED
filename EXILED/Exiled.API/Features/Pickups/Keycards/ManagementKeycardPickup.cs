@@ -10,6 +10,7 @@ namespace Exiled.API.Features.Pickups.Keycards
     using Exiled.API.Features.Items.Keycards;
     using Exiled.API.Interfaces.Keycards;
     using Interactables.Interobjects.DoorUtils;
+    using InventorySystem.Items;
     using InventorySystem.Items.Keycards;
     using InventorySystem.Items.Pickups;
     using UnityEngine;
