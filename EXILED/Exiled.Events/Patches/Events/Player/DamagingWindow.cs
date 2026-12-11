@@ -77,7 +77,12 @@ namespace Exiled.Events.Patches.Events.Player
                     new(OpCodes.Starg_S, 1),
                 });
 
-            newInstructions[newInstructions.Count - 1].WithLabels(ret);
+            // return false;
+            newInstructions.AddRange(new[]
+            {
+                new CodeInstruction(OpCodes.Ldc_I4_0).WithLabels(ret),
+                new(OpCodes.Ret),
+            });
 
             for (int z = 0; z < newInstructions.Count; z++)
                 yield return newInstructions[z];

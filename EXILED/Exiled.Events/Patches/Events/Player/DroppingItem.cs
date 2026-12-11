@@ -24,13 +24,13 @@ namespace Exiled.Events.Patches.Events.Player
     using Player = Handlers.Player;
 
     /// <summary>
-    /// Patches <see cref="Inventory.UserCode_CmdDropItem__UInt16__Boolean" />.
+    /// Patches <see cref="Inventory.ServerDropItem(ushort, bool)" />.
     /// <br>Adds the <see cref="Player.DroppingItem" />, <see cref="Player.DroppingNothing" /> and <see cref="Player.DroppedItem"/> events.</br>
     /// </summary>
     [EventPatch(typeof(Player), nameof(Player.DroppingItem))]
     [EventPatch(typeof(Player), nameof(Player.DroppingNothing))]
     [EventPatch(typeof(Player), nameof(Player.DroppedItem))]
-    [HarmonyPatch(typeof(Inventory), nameof(Inventory.UserCode_CmdDropItem__UInt16__Boolean))]
+    [HarmonyPatch(typeof(Inventory), nameof(Inventory.ServerDropItem), typeof(ushort), typeof(bool))]
     internal static class DroppingItem
     {
         private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)

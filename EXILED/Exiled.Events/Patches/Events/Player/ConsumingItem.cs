@@ -40,7 +40,7 @@ namespace Exiled.Events.Patches.Events.Player
             List<Label> mainLabels = newInstructions[index].ExtractLabels();
             newInstructions[index].WithLabels(skip);
 
-            newInstructions.InsertRange(0, new CodeInstruction[]
+            newInstructions.InsertRange(index, new CodeInstruction[]
             {
                 // this.Owner;
                 new CodeInstruction(OpCodes.Ldarg_0).WithLabels(mainLabels),
