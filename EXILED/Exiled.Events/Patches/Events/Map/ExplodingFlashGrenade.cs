@@ -83,6 +83,9 @@ namespace Exiled.Events.Patches.Events.Map
                 if (Physics.Linecast(instance.transform.position, player.CameraTransform.position, instance.BlindingMask))
                     continue;
 
+                if (player.ReferenceHub.roleManager.CurrentRole is IFlashbangImmunityRole { FlashbangImmunity: true })
+                    continue;
+
                 targetToAffect.Add(player);
             }
 

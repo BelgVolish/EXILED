@@ -37,10 +37,22 @@ namespace Exiled.Events.Patches.Events.Map
             // int num = DecontaminationPhases.IndexOf(_currentPhase);
             int index = newInstructions.FindIndex(instruction => instruction.opcode == OpCodes.Stloc_0) + 1;
 
+            Label skipLabel = generator.DefineLabel();
+            newInstructions[index].labels.Add(skipLabel);
+
             newInstructions.InsertRange(
                 index,
                 new CodeInstruction[]
                 {
+                    // if (this._currentPhase.AnnouncementLine == null)
+                    //     goto skipLabel;
+                    new(OpCodes.Ldarg_0),
+                    new(OpCodes.Ldfld, Field(typeof(DecontaminationController), nameof(DecontaminationController._currentPhase))),
+                    new(OpCodes.Ldfld, Field(typeof(DecontaminationPhase), nameof(DecontaminationPhase.AnnouncementLine))),
+                    new(OpCodes.Ldnull),
+                    new(OpCodes.Call, Method(typeof(UnityEngine.Object), "op_Inequality")),
+                    new(OpCodes.Brfalse_S, skipLabel),
+
                     // num
                     new(OpCodes.Ldloc_0),
 

@@ -7,6 +7,8 @@
 
 namespace Exiled.Events.Patches.Events.Map
 {
+    using System.Diagnostics;
+
     using Exiled.Events.Attributes;
     using Exiled.Events.EventArgs.Map;
     using Exiled.Events.Handlers;
@@ -24,7 +26,7 @@ namespace Exiled.Events.Patches.Events.Map
     internal static class GeneratorActivating
     {
 #pragma warning disable SA1313
-        private static bool Prefix(GeneratorBase __instance)
+        private static bool Prefix(GeneratorBase __instance, Stopwatch ____leverStopwatch, float ____currentTime, float ____totalActivationTime)
 #pragma warning restore SA1313
         {
             if (__instance is not Scp079Generator scp079Generator)
@@ -37,7 +39,13 @@ namespace Exiled.Events.Patches.Events.Map
             if (ev.IsAllowed)
                 return true;
 
-            __instance._leverStopwatch.Restart();
+            bool fromServerUpdate = __instance.ActivationReady && ____currentTime >= ____totalActivationTime;
+
+            ____leverStopwatch.Restart();
+
+            if (fromServerUpdate)
+                __instance.Activating = false;
+
             return false;
         }
     }
