@@ -205,6 +205,8 @@ API (из порта компиляции):
   `NukeSurface` — дверей с такими табличками (`ESCAPE_*`, `SURFACE_GATE`, `SURFACE_NUKE`) в 15.0 нет, `Door.Get` вернёт `null`.
   Используют: FLX-Utiles (`UnlockedDoors = [EscapeFinal]`), MiniGame (`SurvivalOfTheFittest` — `EscapePrimary`, `MtfVsChaos` — `SurfaceGate`),
   NETLOG (`SurfaceGate`). Аналог в 15.0 выбрать по игре (кандидаты — `SurfaceGateA/B`, `SurfaceCassie*`, `SurfaceGarage`).
+  Таблички `914` в 15.0 тоже нет (`/doorslist` на стенде) — `Scp914Gate` не выдаётся. Используют: MiniGame (`OpenWays`, `Vip`,
+  `CaptureTheFlag`, `BreachRecovery`, `DelayedBreach`, `IsAnInstantBreach`), NETLOG (`Facility`), `access_set` в `7777-config.yml`.
 - Gate A в 15.0 — две гермодвери (`Keycard Pryable GateDoor (2)`/`(3)`), обе `DoorType.GateA`; `Door.Get(DoorType.GateA)` вернёт одну
   (Titans в MiniGame запирает одну). Стёкол в `EZ_GateA` больше нет — `GlassType.GateAPit/GateAArmory` не выдаются.
 - `CameraType`: ~40 камер 15.0 без типа (`[Camera] Add CameraType entry`): вся поверхность (GATE A/B, CASSIE, GARAGE, SITE-02), 914 (лифт,
