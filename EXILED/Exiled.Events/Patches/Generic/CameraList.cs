@@ -37,8 +37,10 @@ namespace Exiled.Events.Patches.Generic
             LocalBuilder cameraBase = generator.DeclareLocal(typeof(Scp079Camera));
             Label ret = generator.DefineLabel();
 
-            int offset = 1;
-            int index = newInstructions.FindIndex(i => i.Calls(PropertySetter(typeof(Scp079InteractableBase), nameof(Scp079InteractableBase.Room)))) + offset;
+            int index = newInstructions.FindIndex(i => i.Calls(PropertySetter(typeof(Scp079InteractableBase), nameof(Scp079InteractableBase.Room))));
+            index = newInstructions.FindIndex(index, i => i.opcode == OpCodes.Ret);
+
+            newInstructions[index].labels.Add(ret);
 
             // if (this is Scp079Camera camera)
             //     Room.RoomIdentifierToRoom[Room].CamerasValue.Add(new Camera(camera));
@@ -60,8 +62,6 @@ namespace Exiled.Events.Patches.Generic
                     new(OpCodes.Newobj, GetDeclaredConstructors(typeof(Camera))[0]),
                     new(OpCodes.Callvirt, Method(typeof(List<Camera>), nameof(List<Camera>.Add), new[] { typeof(Camera) })),
                 });
-
-            newInstructions[newInstructions.Count - 1].labels.Add(ret);
 
             for (int z = 0; z < newInstructions.Count; z++)
                 yield return newInstructions[z];
@@ -89,7 +89,7 @@ namespace Exiled.Events.Patches.Generic
                 newInstructions.Count - 1,
                 new CodeInstruction[]
                 {
-                    new(OpCodes.Ldarg_0),
+                    new CodeInstruction(OpCodes.Ldarg_0).MoveLabelsFrom(newInstructions[newInstructions.Count - 1]),
                     new(OpCodes.Isinst, typeof(Scp079Camera)),
                     new(OpCodes.Dup),
                     new(OpCodes.Stloc_S, cameraBase.LocalIndex),
