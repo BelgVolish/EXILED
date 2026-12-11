@@ -18,8 +18,8 @@ namespace Exiled.Events.Patches.Generic.KeycardDetails
     public class CustomItemNameDetailData
     {
         [HarmonyPatch(nameof(CustomItemNameDetail.WriteNewItem))]
-        [HarmonyPrefix]
-        private static void PrefixItem(KeycardItem item)
+        [HarmonyPostfix]
+        private static void PostfixItem(KeycardItem item)
         {
             if (!CustomKeycardItem.DataDict.TryGetValue(item.ItemSerial, out KeycardData data))
                 CustomKeycardItem.DataDict[item.ItemSerial] = data = new KeycardData();
@@ -27,8 +27,8 @@ namespace Exiled.Events.Patches.Generic.KeycardDetails
         }
 
         [HarmonyPatch(nameof(CustomItemNameDetail.WriteNewPickup))]
-        [HarmonyPrefix]
-        private static void PrefixPickup(KeycardPickup pickup)
+        [HarmonyPostfix]
+        private static void PostfixPickup(KeycardPickup pickup)
         {
             if (!CustomKeycardItem.DataDict.TryGetValue(pickup.ItemId.SerialNumber, out KeycardData data))
                 CustomKeycardItem.DataDict[pickup.ItemId.SerialNumber] = data = new KeycardData();
