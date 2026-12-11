@@ -43,6 +43,13 @@
   `ActivateTesla` — `RpcInstantBurst(TriggerReason.Scp079)`, при отсутствии камеры ничего не делает (раньше NRE).
 - `TeslaGate`: `next079burst` -> `nextBurst`; `Rotation` = `transform.localRotation` (поле `localRotation` удалено, раньше его значение
   и записывалось в `localRotation` трансформа); `Trigger(true)`/`ForceTrigger` передают `TriggerReason.Custom`.
+- `Map.StartDecontamination`: в 15.0 `FinishDecontamination` (private) только блокирует лифты и шлёт бродкаст — газ и урон включает
+  статус `Decontaminating`. Метод теперь ставит `DecontaminationOverride = DecontaminationStatus.Decontaminating` (сеттер сам вызывает
+  `FinishDecontamination`), как в 14.x: газ, урон, лифты, бродкаст и событие `Map.Decontaminating`.
+- Проверка доступа: `Exiled.API` собран против настоящей (не publicized) `Northwood.SCPSL.dll` и сравнён с 14.x против настоящей
+  `Assembly-CSharp.dll`. Обращений к непубличным членам игры в коде C# — ~500 и в 14.x, и в 15.0; новых в 15.0 — 9, все — замена
+  такого же непубличного члена 14.x (`GeneratorBase.HasFlag/LastActivator`, `PanelColliderId`, `BreakableGlass.ServerDamageWindow/_preventScpDamage`,
+  `_currentPhase`, `_travelTime`, `_rotationTime`, `nextBurst`). Класс риска не изменился.
 - `Primitive.Type`: тип игры стал `AdminToys.PrimitiveToyType` (значения 0–5 совпадают с `UnityEngine.PrimitiveType`, добавлены Cone/Triangle*).
   Публичный тип свойства оставлен `PrimitiveType`, преобразование приведением.
 
@@ -63,14 +70,25 @@
   Якоря — те же `newobj` событий LabAPI; у `UnlockingGenerator` вставка перед `ldarg.1` следующего выражения (смещение −3, после `stloc.2`).
   Ветки `CancelButton` в 15.0 нет, второе место `StoppingGenerator` убрано.
 - `GeneratorActivating`: сеттер `Engaged` — виртуальный в `GeneratorBase`; транспайлер заменён префиксом с той же логикой
-  (только для `Scp079Generator`; при запрете — `_leverStopwatch.Restart()` и флаг не ставится).
+  (только для `Scp079Generator`; при запрете — `_leverStopwatch.Restart()` и флаг не ставится). Приватные поля — через инъекцию
+  Harmony (`____leverStopwatch` и др.). В 14.x после сеттера `ServerUpdate` сам делал `Activating = false`, в 15.0 этой строки нет —
+  поэтому при запрете из `ServerUpdate` (`ActivationReady && _currentTime >= _totalActivationTime`) префикс ставит `Activating = false`,
+  иначе генератор каждые `_leverDelay` секунд пробовал бы включиться снова. Запрет из `Scp079Recontainer` — как в 14.x, только `Restart`.
+- `Decontaminating`: в 15.0 газ и урон идут из `Update` по `DecontaminationOverride == Decontaminating`, а `FinishDecontamination`
+  вызывается уже из сеттера этого статуса — запрет внутри него не остановил бы газ. Патч — префикс на сеттер
+  `DecontaminationController.DecontaminationOverride`: при `value == Decontaminating` вызывается `Map.Decontaminating`, при запрете
+  сеттер пропускается (статус не меняется: ни газа, ни урона, ни блокировки лифтов — как `IsAllowed = false` в 14.x). Через сеттер идут
+  все пути: финальная фаза отсчёта, RA `decontamination force`, LabAPI `Decontamination.Status`, `Map.StartDecontamination`.
 - `Focus` (`Scp939.ChangingFocus`): у `Scp939FocusKeySync` нет своего `ServerProcessCmd` — он унаследован от
   `KeySyncSubroutine<Scp939Role>` (`base.ServerProcessCmd` + `IsKeyHeld = reader.ReadBool()`). Патч — префикс на
   `KeySyncSubroutine<Scp939Role>.ServerProcessCmd`; код метода общий для всех `KeySyncSubroutine<T>` ссылочных `T` (например, SCP-953),
   поэтому событие только для `Scp939FocusKeySync`. Префикс читает bool, вызывает событие; при запрете выходит, иначе возвращает позицию
   ридера и оригинал читает то же значение. Поведение как в 14.x: событие на каждую команду, при запрете состояние не меняется.
-- `SavingVoice`: `MimicryRecorder.OnAnyPlayerKilled` удалён — рекордер стал `ScpKillAssistTracker<Scp939Role>`, сохранение голоса —
-  `OnKillAssist(victim, dh)`. Патч — префикс на `MimicryRecorder.OnKillAssist`, `false` при запрете.
+- `SavingVoice`: `MimicryRecorder.OnAnyPlayerKilled` переехал в базовый `KillAssistTracker<TRole>.OnAnyPlayerKilled` (private),
+  сохранение голоса — `OnKillAssist`. Патч — префикс на `KillAssistTracker<Scp939Role>.OnAnyPlayerKilled` (только для `MimicryRecorder`)
+  с теми же проверками, что стояли перед событием в 14.x: не замьючен (`VoiceChatMutes.IsMuted`) и согласие на запись
+  (`VoiceChatPrivacySettings.CheckUserFlags`). Точка та же, что в 14.x: событие на каждую смерть «записываемого» игрока до проверок
+  «939 недавно бил» и «убит своими»; при запрете метод пропускается — голос не сохраняется.
 - `ElevatorTeleporting` (SCP-079): в 15.0 камера — локальная 4 (`Scp079Camera`), комната — `camera.Room`; якоря проверены по IL 15.0.
 - `LockingDown` (SCP-079): комната — локальная 1 (`RoomIdentifier`), смещение перед первым `newobj` −3 (было −6); замена `_cost` прежняя.
 - `DamagingWindow`, `Recontain`/`RecontainingEventArgs`: `BreakableWindow` -> `BreakableGlass` (IL `Damage` и `Recontain` в 15.0 тот же).
@@ -78,7 +96,11 @@
 - Удалены фиксы, которые NW сделала в 15.0 сама:
   - `FixElevatorChamberAwake` — `AssignedDoors` заполняется лениво, `CurSequence` ставится в `Start` после дверей;
   - `NWFixScp096BreakingDoor` — `Scp096HitHandler.CheckDoorHit` в 15.0 сам выходит при `BreakableDoor.GetExactState() == 1`;
-  - `FixPickupPreviousOwner` — `InventoryExtensions.ServerDropAmmo` в 15.0 сам ставит `PreviousOwner = new Footprint(inv._hub)`.
+  - `FixPickupPreviousOwner` — `InventoryExtensions.ServerDropAmmo` в 15.0 сам ставит `PreviousOwner = new Footprint(inv._hub)`;
+  - `Fix106RegenerationWithScp244` — `Hypothermia.CanBeAffected` в 15.0 сам пропускает SCP-106 в сталке (якоря `SpawnProtected.CheckPlayer`
+    в `Update` больше нет, патч упал бы с `InvalidCastException`);
+  - `FixScp1507DestroyingDoor` — `Scp1507AttackAbility.TryAttackDoor` сам передаёт `new Footprint(Owner)` (`initobj` нет, `RemoveRange(-2, 3)` упал бы);
+  - `QueryProcessorNullUserIdFix` — `QueryProcessor.OnDestroy` в 15.0 сам проверяет `!string.IsNullOrEmpty(_sender.OutputId)` (это условие префикса).
 
 ### Exiled.Loader
 - Загрузка как плагина LabAPI 15.0 сверена с `LabApi.Loader.PluginLoader`: поиск наследников `Plugin` в сборке, `Plugin<TConfig>`,
@@ -101,6 +123,7 @@
 
 ## Требует решения
 
+API (из порта компиляции):
 - `Round.Restart(fastRestart: false)` больше не переподключает игроков: в 15.0 нет «медленного» рестарта раунда.
 - `Player.Reconnect(reconnect: false)` — теперь просто отключение (`Connection.Disconnect`), экран клиента другой, чем в 14.x.
 - `Lift.Bounds` по-прежнему вдвое меньше реальной кабины (так работало старое приведение игры); `RelativeBounds.Contains` учёл бы
@@ -108,28 +131,162 @@
 - `Window.Type` (`GlassType`) определяется по именам объектов стёкол и комнатам — имена в 15.0 не проверены в игре.
 - `Warhead.Lever` — объект коллайдера рычага вместо трансформа рычага; проверить в игре, если кто-то двигает рычаг.
 - `TeslaGate.Trigger/ForceTrigger` — какую причину (`TriggerReason`) слать клиенту для срабатывания из API: выбрана `Custom`.
-- `SavingVoice`: в 14.x событие вызывалось на любую смерть не замьюченного игрока с согласием на запись — ещё до проверок «939 недавно
-  бил жертву» и «убит своими». В 15.0 событие только когда голос реально сохраняется (`OnKillAssist`). Плагины FLX событие не используют.
-- `GeneratorActivating`/`InteractingGenerator`: для `EmergencyGenerator` (новый генератор 15.0) события EXILED не вызываются —
-  `Generator` API обёртывает только `Scp079Generator`. Нужна ли поддержка аварийного генератора в API — решить отдельно.
+- `GeneratorActivating`/`InteractingGenerator`/`GeneratorList`: для `EmergencyGenerator` (новый генератор 15.0) события EXILED не вызываются,
+  `Generator` API обёртывает только `Scp079Generator`; так же новый `PersonnelLocker` не оборачивается в `Locker`. Нужна ли поддержка — решить отдельно.
+
+Патчи (из сверки срезов):
+- `Hurting`: после `Hurt` значение `ev.HandlerOutput` пишется в `stloc.1` (`IDamageHandlerProcessingRole`), а не в `stloc.3`, поэтому смена
+  `HandlerOutput` в обработчике `Hurt` ни на что не влияет. Ошибка была и в 14.x, и в апстриме; исправление изменит поведение — не правлено.
+- `AnnouncingDecontamination`: в 15.0 после последней фазы `_currentPhase = phases[min(num+1, len-1)]`; если последняя фаза — `Final`, игра
+  может повторять объявление (и событие) каждый кадр. Данные фаз лежат в сцене — проверить на сервере. Слушателей в FLX нет.
+- `DyingAndDied`: отмена `Dying` теперь — `KillPlayer` возвращает `false`; в 14.x `DealDamage` после отмены всё равно вызывал LabAPI `Death`
+  и возвращал `true`. Прямые вызовы `KillPlayer` (`Player.Kill`) в 15.0 сами проходят LabAPI `Dying` и `OnAnyPlayerDied` (изменение игры).
+- `BreakingScp2176`: в 15.0 игра не разбивает SCP-2176, брошенный SCP (`IsPreviousOwnerAnScp`); событие EXILED стоит раньше проверки и придёт,
+  а эффекта не будет. Касается SCP-ролей с инвентарём (SCP-035 на LRP). Аналогично светошумовая, брошенная SCP, в 15.0 не срабатывает
+  (проверка игры стоит до вставки EXILED — события нет).
+- `NameTagDetailFix`: в 15.0 `NametagDetail.WriteNewPickup` сам пишет имя кастомной карты; наш ранний `ret` оставлен ради поведения 14.x
+  (пустое имя — пустое, а не случайное) и обходит обрезку игры до 100 символов.
+- `ChangedRoom`: NW убрали ранний выход `ValidateCache` при `RoundRestart.IsRoundRestarting` — `RoomChanged` (и LabAPI, и EXILED) может
+  прийти во время рестарта раунда.
+- `ChangingLeverStatus`: в 15.0 кулдаун рычага (`_lastSwitchTime`) ставится до событий — запрет EXILED, как и запрет LabAPI, его тратит.
+- `QueryProcessorNullUserIdFix` удалён: в 15.0 (с патчем или без) при выходе игрока с UserId в ServerLogs и консоль пишется
+  «… disconnected from IP address …» — изменение NW.
+- `RoleAppearance`: держится на том, что `PlayerRoleBase.Serialize` пишет данные только владельцу; если NW добавят override, пишущий данные
+  и чужим, подмену внешности придётся дополнить.
+- Не проверено в игре: события генераторов, `Focus`/`SavingVoice` SCP-939, `AnnouncingDecontamination`, `Decontaminating`,
+  `RestartingRound`, `VoiceChatting`, `ProcessDisarmMessage`, `DyingAndDied`, `Shot`, `CameraList`. IL сверен через `ildiff.py` и декомпиляцию.
+
+### Механики, удалённые в 15.0 (feature_removed_in_15)
+- Кнопка отмены генератора (`GeneratorColliderId.CancelButton`) — второе место `StoppingGenerator` в `InteractingGenerator` убрано.
+- «Медленный» рестарт раунда (`RoundRestartType.FullRestart`) — см. `Round.Restart`, `Player.Reconnect`.
+- `ItemTierFlags`, `StructurePositionSync` — см. «Изменения публичного API».
+Патчей с удалённой целью без замены нет: все `REMOVED` в `_tools/exiled_triage_after.md` — либо ложные срабатывания сортировщика
+(члены `Exiled.API.Features.Round`/`Handlers.*` приняты за LabAPI, смена сборки типа), либо цели, перенесённые выше.
 
 ## Портированные патчи
 
-Не собирались под 15.0 и перенесены (якоря и локальные сверены с IL 15.0 через `ildiff.py`):
-- `Exiled.Events/Patches/Events/Map/AnnouncingDecontamination.cs` — новая цель `DecontaminationController.UpdateCountdown`.
-- `Exiled.Events/Patches/Events/Map/GeneratorActivating.cs` — префикс на `GeneratorBase.Engaged` (setter).
-- `Exiled.Events/Patches/Events/Player/InteractingGenerator.cs` — `GeneratorBase.ServerInteract`.
-- `Exiled.Events/Patches/Events/Player/DamagingWindow.cs` — `BreakableGlass.Damage`.
-- `Exiled.Events/Patches/Events/Scp079/ElevatorTeleporting.cs` — локальная камеры, `Scp079Camera.Room`.
-- `Exiled.Events/Patches/Events/Scp079/LockingDown.cs` — локальная комнаты, смещение.
-- `Exiled.Events/Patches/Events/Scp939/Focus.cs` — префикс на `KeySyncSubroutine<Scp939Role>.ServerProcessCmd`.
-- `Exiled.Events/Patches/Events/Scp939/SavingVoice.cs` — префикс на `MimicryRecorder.OnKillAssist`.
-- `Exiled.Events/Patches/Events/Server/RestartingRound.cs` — транспайлер `RoundRestart.ServerRestartRound`.
-- `Exiled.Events/Patches/Events/Warhead/Detonation.cs` — якорь `RpcDetonate`.
-- `Exiled.Events/Patches/Generic/OfflineModeIds.cs` — `PlayerAuthenticationManager.OnStartClient`.
-- `Exiled.Events/Patches/Generic/LastTarget.cs` — только пространство имён `LastHumanTracker` (IL тот же).
+Сверка всех патчей `Exiled.Events`, у которых цель в 15.0 изменилась (`CHANGED`/`REMOVED`/`ADDED-ONLY`/не распознана в `_tools/exiled_triage.md`).
+Пути — от `EXILED/Exiled.Events/Patches/`. Статусы: `ported` — патч изменён; `ok_unchanged` — правки не нужны, якоря и локальные сверены
+с IL 15.0; `removed` — удалён, NW исправили в 15.0; «(инт.)» — сверено при интеграции. Патчи с целью `SAME` (IL не изменился) не перечислены.
 
-Удалены (исправлено в игре): `Exiled.Events/Patches/Fixes/FixElevatorChamberAwake.cs`, `NWFixScp096BreakingDoor.cs`, `FixPickupPreviousOwner.cs`.
+| Файл | Статус | Суть |
+|---|---|---|
+| `Events/Cassie/SendingCassieMessage.cs` | ok_unchanged | Вставка в начало `PlayNewAnnouncement`, до нового LabAPI `CassiePlayingAnnouncement`; пропуск `CassieScpTerminationAnnouncement` прежний. LabAPI-событие не взято: такого пропуска у него нет |
+| `Events/Item/ChangingAmmo.cs` | ok_unchanged | Выключен ещё в 14.x (`HarmonyPatch` закомментирован), событие не вызывается — как раньше |
+| `Events/Item/Inspect.cs` | ok_unchanged | 5 целей; в `KeycardItem`/`JailbirdItem` сменились имена лямбд и namespace `BlockedInteraction`, якоря те же |
+| `Events/Item/JailbirdPatch.cs` | ok_unchanged | Якорь `ReadByte`+2 и `ret` прежние; EXILED раньше LabAPI `ProcessingJailbirdMessage` |
+| `Events/Item/KeycardInteracting.cs` | ok_unchanged | Якоря прежние; `ev.IsAllowed` уходит в `canOpen` нового LabAPI `ThrownKeycardInteractingDoor`. LabAPI-событие не взято: не обходит проверку замка |
+| `Events/Map/AnnouncingChaosEntrance.cs` | ok_unchanged | Цели SAME; `REMOVED` в сортировке — ложное |
+| `Events/Map/AnnouncingDecontamination.cs` | ported | Цель — `DecontaminationController.UpdateCountdown` после вычисления индекса фазы; добавлен фильтр `AnnouncementLine != null`, как в 14.x |
+| `Events/Map/AnnouncingNtfEntrance.cs` | ok_unchanged | Сменилась только сборка `HolidayType`; якорь и локальные 0/2/3 прежние |
+| `Events/Map/BreakingScp2176.cs` | ok_unchanged | Вставка в начало `ServerShatter`; новое правило игры для 2176 от SCP — см. «Требует решения» |
+| `Events/Map/Decontaminating.cs` | ported | Префикс на сеттер `DecontaminationOverride` (см. «Решения порта»); старый транспайлер упал бы и не останавливал газ |
+| `Events/Map/ExplodingFlashGrenade.cs` | ported | Якоря прежние; в сбор целей добавлен пропуск `IFlashbangImmunityRole { FlashbangImmunity: true }` (SCP-106, SCP-953), иначе иммунитет 15.0 терялся |
+| `Events/Map/ExplodingFragGrenade.cs` | ok_unchanged | Начало `Explode` до цикла не изменилось |
+| `Events/Map/FillingLocker.cs` | ported | `SpawnItem(ItemType, int, ushort ammoAmount)`; вставка забирает метки — иначе событие пропускалось для всех предметов, кроме патронов |
+| `Events/Map/Generating.cs` | ok_unchanged | Изменилось только `MapGenerated` (поле → свойство) |
+| `Events/Map/GeneratorActivating.cs` | ported | Префикс на `GeneratorBase.Engaged`; поля через инъекцию Harmony; при запрете из `ServerUpdate` — `Activating = false` |
+| `Events/Map/SpawningRoomConnector.cs` | ok_unchanged (инт.) | `Spawn` SAME; в `GenerateLevel` ранний выход по `NetworkSceneManager` добавлен до переносимых 4 инструкций; фаза `ParentRoomRegistration` = 1 та же |
+| `Events/Player/ActivatingWarheadPanel.cs` | ok_unchanged (инт.) | `CheckPermissions`+2 — та же точка перед LabAPI `UnlockingWarheadButton`; loc.0 = `canOpen` |
+| `Events/Player/ChangedRoom.cs` | ok_unchanged (инт.) | Первый `op_Inequality`+2 — перед LabAPI `RoomChanged`, loc.2 = старая комната |
+| `Events/Player/ChangingDisruptorMode.cs` | ok_unchanged (инт.) | `ReadBool`+1/+2 те же; событие до `SingleShotSelected`/`SendRpc` |
+| `Events/Player/ChangingRoleAndSpawned.cs` | ok_unchanged (инт.) | Вставка в 0, `SetupPoolObject`+1 (перед новым `Deserialize`), `RoleChanged.Invoke`+1 — те же места; loc.0/loc.2 те же |
+| `Events/Player/ChangingSpectatedPlayerPatch.cs` | ok_unchanged | Вставка в начало сеттера `SyncedSpectatedNetId`; LabAPI `OnServerSpectatorChanged` не взят — после записи и без старого id |
+| `Events/Player/ConsumingItem.cs` | ported | Блок события — после проверок игры (новый блокировщик `ItemConsumption`), а не в индекс 0 |
+| `Events/Player/DamagingDoor.cs` | ported | Якорь `get_RemainingHealth`−2: после LabAPI `DoorDamaging`, до вычитания HP; старый якорь давал битый IL (ошибка 14.x) |
+| `Events/Player/DamagingWindow.cs` | ported | Цель `BreakableGlass.Damage`; при запрете `return false` (раньше `ret` с пустым стеком в bool-методе) |
+| `Events/Player/DrinkingCoffee.cs` | ok_unchanged | IL SAME |
+| `Events/Player/DroppingItem.cs` | ported | Тело переехало в `Inventory.ServerDropItem(ushort, bool)`, транспайлер тот же; события идут и из нового LabAPI `Player.ThrowItem` |
+| `Events/Player/DryFire.cs` | ok_unchanged | `ShootOneBarrel`: якорь `stloc.1`−7 тот же |
+| `Events/Player/DyingAndDied.cs` | ported | `KillPlayer: bool` с LabAPI внутри; `Dying` — перед `isinst IDeathRagdollModifier`, ragdoll — после `ServerSpawnRagdoll`, `Died` — после `SendToClient`; отказ → `return false` |
+| `Events/Player/EnteringPocketDimension.cs` | ok_unchanged | Якорь — последний `ldsfld OnPlayerTeleported`, метки переносятся |
+| `Events/Player/ExplodingMicroHID.cs` | ok_unchanged | Начало `ServerExplode` то же |
+| `Events/Player/Hit.cs` | ok_unchanged | Перед последним `ret` `ServerPerformAttack`; RPC ушёл в вызывающий метод |
+| `Events/Player/Hurting.cs` | ok_unchanged | `DealDamage` до `_hurtTimestamp` как в 14.x; ошибка `HandlerOutput` 14.x — см. «Требует решения» |
+| `Events/Player/InteractingElevator.cs` | ok_unchanged | Вставка в индекс 0 обоих методов |
+| `Events/Player/InteractingGenerator.cs` | ported | `GeneratorBase.ServerInteract`, события только для `Scp079Generator`; ветки `CancelButton` нет |
+| `Events/Player/InteractingLocker.cs` | ok_unchanged | Поля переехали в `BaseLocker`, якорь тот же |
+| `Events/Player/InteractingShootingTarget.cs` | ok_unchanged | IL SAME |
+| `Events/Player/Left.cs` | ok_unchanged | Вставка в 0 — EXILED `Left` раньше LabAPI `PlayerLeaving` |
+| `Events/Player/PickingUp330.cs` | ok_unchanged | Вставка в 0 со своим `return false` |
+| `Events/Player/PreAuthenticating.cs` | ok_unchanged | IL совпадает целиком; `REMOVED` в сортировке — ложное (`ConnectionRequest` сменил сборку) |
+| `Events/Player/ProcessDisarmMessage.cs` | ported | Removing — смещение −4 и условие по флагу `CanUndisarm`; Handcuffing — условие `CanStartDisarming` (проверка ушла после LabAPI `Cuffing`) |
+| `Events/Player/ReceivingGunSound.cs` | ok_unchanged | IL SAME; `REMOVED` в сортировке — ложное |
+| `Events/Player/ReceivingVoiceMessage.cs` | ok_unchanged | Якоря `ValidateReceive`−5/+10 и локальные 1/4/5 те же |
+| `Events/Player/SavingByAntiScp207.cs` | ok_unchanged | Последний `ldloc.1`+1 тот же |
+| `Events/Player/SearchingPickupEvent.cs` | ok_unchanged | Якоря и локальные 0/1/4 те же |
+| `Events/Player/SendingAdminChatMessage.cs` | ok_unchanged | Изменения после точки вставки |
+| `Events/Player/SendingValidRACommand.cs` | ok_unchanged | Изменён только `catch` |
+| `Events/Player/Shot.cs` | ported | `ShotTarget`: якорь `ldfld DestructibleHitPair.Destructible`+2, destructible — loc.3 (loc.2 в 15.0 — `ReferenceHub`) |
+| `Events/Player/Spawning.cs` | ok_unchanged | Префикс заменяет `SetPosition` целиком |
+| `Events/Player/TogglingOverwatch.cs` | ok_unchanged | IL SAME |
+| `Events/Player/VoiceChatting.cs` | ported | Метки с `ldarga` переносятся на вставку (иначе код был мёртвым); перед событием `CurrentChannel` = канал `ValidateSend`, как в 14.x |
+| `Events/Scp049/FinishingSense.cs` | ok_unchanged | Вставка в начало `ServerLoseTarget`; FinishingSense2/3 SAME |
+| `Events/Scp079/ChangingCamera.cs` | ok_unchanged | Якорь `newobj`−4 тот же |
+| `Events/Scp079/ElevatorTeleporting.cs` | ported | Камера — loc.4 (`TryGetCurrentCamera`), `_cost` → `AuxiliaryPowerCost` |
+| `Events/Scp079/InteractingTesla.cs` | ported | Якорь — последний `stloc.1`+1, после `teslaGate = ev.Tesla.Base` из LabAPI |
+| `Events/Scp079/LockingDown.cs` | ported | Комната — loc.1, смещение −3 |
+| `Events/Scp079/Pinging.cs` | ok_unchanged | Якоря в неизменной части |
+| `Events/Scp079/Recontain.cs` | ok_unchanged | `BreakableWindow` → `BreakableGlass`, якоря те же |
+| `Events/Scp079/RoomBlackout.cs` | ok_unchanged | Якоря и замены те же |
+| `Events/Scp079/ZoneBlackout.cs` | ok_unchanged | Якоря и замены те же |
+| `Events/Scp096/StartPryingGate.cs` | ok_unchanged | Якорь в неизменной части |
+| `Events/Scp106/Attacking.cs` | ok_unchanged | `VerifyShot`+3 тот же, EXILED раньше LabAPI `Attacking` |
+| `Events/Scp106/Stalking.cs` | ok_unchanged | Якоря те же |
+| `Events/Scp1507/AttackingDoor.cs` | ok_unchanged | Якоря те же |
+| `Events/Scp1507/SpawningFlamingos.cs` | ok_unchanged | Якоря те же |
+| `Events/Scp173/BeingObserved.cs` | ported | Якорь — `Scp173ObserversTracker.GetObservationStatus` (туда вынесен `IsLooking`), смещение +4 то же |
+| `Events/Scp173/BlinkingRequest.cs` | ok_unchanged | Сменились имя DisplayClass и тип стекла |
+| `Events/Scp173/PlacingTantrum.cs` | ok_unchanged | Точка та же (проверки вынесены в `ValidatePlacement`) |
+| `Events/Scp173/UsingBreakneckSpeeds.cs` | ok_unchanged | Сменилось только имя поля |
+| `Events/Scp3114/Slapping.cs` | ok_unchanged | Вставка в начало `ServerPerformAttack`, как в 14.x |
+| `Events/Scp939/Focus.cs` | ported | Префикс на `KeySyncSubroutine<Scp939Role>.ServerProcessCmd` (только `Scp939FocusKeySync`); LabAPI `Focused` без отказа — не подходит |
+| `Events/Scp939/PlacedAmnesticCloud.cs` | ok_unchanged | Якорь `ServerSetup`−2 тот же |
+| `Events/Scp939/PlacingAmnesticCloud.cs` | ok_unchanged | Якоря те же |
+| `Events/Scp939/PlayingVoice.cs` | ok_unchanged | Сменилось только имя DisplayClass |
+| `Events/Scp939/SavingVoice.cs` | ported | Префикс на `KillAssistTracker<Scp939Role>.OnAnyPlayerKilled` — точка и проверки как в 14.x |
+| `Events/Server/ChoosingStartTeamQueue.cs` | ok_unchanged (инт.) | `GetString`+1 в неизменной части `OnRoundStarted` |
+| `Events/Server/Reporting.cs` | ok_unchanged (инт.) | IL отличается только `RegisterInput(null)` до якорей |
+| `Events/Server/RestartingRound.cs` | ported | Транспайлер `RoundRestart.ServerRestartRound` после `ReturnAllPoolObjects` |
+| `Events/Server/RoundEnd.cs` | ok_unchanged (инт.) | До логики лидирующей команды IL тот же; `ldloc.s 20`, поля `<leadingTeam>5__4`/`<newList>5__3`, `RoundEndingEventArgs`−2, `auto_round_restart_time`+7, `RpcShowRoundSummary`+1 на местах; `REMOVED` в сортировке — ложное |
+| `Events/Warhead/ChangingLeverStatus.cs` | ok_unchanged (инт.) | `set_Networkenabled`−5 — та же точка после LabAPI `InteractingWarheadLever` |
+| `Events/Warhead/Detonation.cs` | ported | Якорь `RpcShake` → `RpcDetonate`, место то же |
+| `Fixes/BroadcastSingletonFix.cs` | ok_unchanged | Геттер тот же, фикс нужен |
+| `Fixes/Fix106RegenerationWithScp244.cs` | removed | `Hypothermia.CanBeAffected` |
+| `Fixes/FixEffectOrder.cs` | ok_unchanged | `ServerSetState` SAME, порядок NW не исправили |
+| `Fixes/FixElevatorChamberAwake.cs` | removed | `AssignedDoors` лениво |
+| `Fixes/FixPickupPreviousOwner.cs` | removed | `ServerDropAmmo` ставит `PreviousOwner` |
+| `Fixes/FixScp1507DestroyingDoor.cs` | removed | `TryAttackDoor` передаёт `new Footprint(Owner)` |
+| `Fixes/FootprintConstructorFix.cs` | ok_unchanged | Последний `ldnull`−4 — та же точка |
+| `Fixes/KillPlayer.cs` | ok_unchanged | Сигнатура `KillPlayer(handler)` та же |
+| `Fixes/NWFixDetonationTimer.cs` | ok_unchanged | Postfix перезаписывает сценарий, как в 14.x |
+| `Fixes/NWFixScp096BreakingDoor.cs` | removed | `CheckDoorHit` проверяет `GetExactState() == 1` |
+| `Fixes/NameTagDetailFix.cs` | ok_unchanged | Оставлен ради поведения 14.x (см. «Требует решения») |
+| `Fixes/NpcServerCountFix.cs` | ok_unchanged | Якоря те же |
+| `Fixes/QueryProcessorNullUserIdFix.cs` | removed | `OnDestroy` сам проверяет пустой `OutputId` |
+| `Fixes/RoleChangedPatch.cs` | ok_unchanged | Тело заменяется на `ret`, как раньше |
+| `Fixes/Scp3114FriendlyFireFix.cs` | ok_unchanged | Якоря те же; `BreakableWindow` → `BreakableGlass` |
+| `Fixes/ThrownCustomKeycardFix.cs` | ok_unchanged | Якоря те же, ошибка NW #1625 не исправлена |
+| `Fixes/TryRaycastRoomFix.cs` | ok_unchanged | Выключен ещё в 14.x |
+| `Generic/AmmoDrain.cs` | ok_unchanged | Вставки в те же логические места |
+| `Generic/CameraList.cs` | ported | `OnRegistered`: вставка перед первым `ret` после `set_Room` (иначе не-камеры теряли новый `set_Zone`); `OnDestroy`: метки последнего `ret` переносятся на вставку |
+| `Generic/ClutterList.cs` | ok_unchanged | IL SAME |
+| `Generic/CoffeeListAdd.cs` | ok_unchanged | IL SAME |
+| `Generic/CommandLogging.cs` | ok_unchanged | Вставка в 0, сигнатура та же |
+| `Generic/DoorList.cs` | ok_unchanged | Один `ret`, вставки корректны |
+| `Generic/GeneratorList.cs` | ok_unchanged | `EmergencyGenerator` не оборачивается |
+| `Generic/KeycardDetails/CustomItemNameDetailData.cs` | ported | Prefix → Postfix: в данные попадает текст после обрезки игрой до 100 символов |
+| `Generic/KeycardDetails/NameTagDetailData.cs` | ported | Prefix → Postfix, то же |
+| `Generic/LastTarget.cs` | ported | Только пространство имён `LastHumanTracker` |
+| `Generic/LiftList.cs` | ok_unchanged | Postfix от IL не зависит |
+| `Generic/LockerList.cs` | ok_unchanged | `SpawnableStructure.Start` вызывается для всех шкафов |
+| `Generic/OfflineModeIds.cs` | ported | `PlayerAuthenticationManager.Start` → `OnStartClient` |
+| `Generic/ParseVisionInformation.cs` | ok_unchanged | Все вызовы идут через `IsObservedBy` |
+| `Generic/RoleAppearance.cs` | ok_unchanged | Поток байт для чужих ролей тот же |
+| `Generic/RoomList.cs` | ok_unchanged | Вставка до нового раннего `ret` |
+| `Generic/RoundTargetCount.cs` | ok_unchanged | `REMOVED` в сортировке — ложное (`Exiled.API.Features.Round`) |
+| `Generic/Scp079Recontain.cs` | ok_unchanged | Последний `ret` вне try |
+| `Generic/TeslaList.cs` | ok_unchanged | Postfix от IL не зависит |
 
-Только `using`/`cref` (код патча не менялся): `DisruptorFiring`, `ChangingWearables`, `GetAmmoLimitFix`, `NameTagDetailFix`,
-`ServerHub330Fix`, `ServerHubMicroHidFix`, `ThrownCustomKeycardFix`, `GetCustomAmmoLimit`, `GetCustomCategoryLimit`, `CustomPermsDetailData`.
+Только `using`/`cref` (код патча не менялся): `DisruptorFiring`, `ChangingWearables`, `GetAmmoLimitFix`, `ServerHub330Fix`,
+`ServerHubMicroHidFix`, `GetCustomAmmoLimit`, `GetCustomCategoryLimit`, `CustomPermsDetailData`.
