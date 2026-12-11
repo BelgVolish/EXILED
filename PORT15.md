@@ -375,3 +375,9 @@ API (из порта компиляции):
 
 Только `using`/`cref` (код патча не менялся): `DisruptorFiring`, `ChangingWearables`, `GetAmmoLimitFix`, `ServerHub330Fix`,
 `ServerHubMicroHidFix`, `GetCustomAmmoLimit`, `GetCustomCategoryLimit`, `CustomPermsDetailData`.
+
+## Стенд 11.12.2026: шкафчики PersonnelLocker
+
+- В 15.0 у `BaseLocker` два наследника: `Locker` (обёрнут) и новый `PersonnelLocker` (не обёрнут). Камеры `PersonnelLocker` при заполнении шли в событие `FillingLocker`,
+  `Chamber.Get` создавал `Chamber` с `locker == null` → NRE в `LockerChamber.SpawnItem`, `ServerFillChambers` не завершался и повторялся каждый кадр (≈8 NRE/с, шкафчики пустые).
+- `Chamber.Get` возвращает `null` для камеры без обёрнутого `Locker`; транспайлер `FillingLocker` зовёт `Raise`: для таких камер событие не поднимается, предмет спавнится как в игре.

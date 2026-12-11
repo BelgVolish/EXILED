@@ -43,18 +43,11 @@ namespace Exiled.Events.Patches.Events.Map
                 index,
                 new[]
                 {
-                    // FillingLockerEventArgs ev = new(ItemPickupBase, loockerChamber)
+                    // if (!Raise(ItemPickupBase, lockerChamber))
+                    //     return;
                     new CodeInstruction(OpCodes.Ldloc_S, 5).MoveLabelsFrom(newInstructions[index]),
                     new(OpCodes.Ldarg_0),
-                    new CodeInstruction(OpCodes.Newobj, GetDeclaredConstructors(typeof(FillingLockerEventArgs))[0]),
-                    new(OpCodes.Dup),
-
-                    // Map.OnFillingLocker(ev)
-                    new(OpCodes.Call, Method(typeof(Handlers.Map), nameof(Handlers.Map.OnFillingLocker))),
-
-                    // if (!ev.IsAllowed)
-                    //     return;
-                    new(OpCodes.Callvirt, PropertyGetter(typeof(FillingLockerEventArgs), nameof(FillingLockerEventArgs.IsAllowed))),
+                    new(OpCodes.Call, Method(typeof(FillingLocker), nameof(Raise))),
                     new(OpCodes.Brfalse_S, returnLabel),
                 });
 
@@ -64,6 +57,23 @@ namespace Exiled.Events.Patches.Events.Map
                 yield return newInstructions[z];
 
             ListPool<CodeInstruction>.Pool.Return(newInstructions);
+        }
+
+        /// <summary>
+        /// Вызывает <see cref="Handlers.Map.FillingLocker"/> для камеры обёрнутого <see cref="Exiled.API.Features.Lockers.Locker"/>;
+        /// камеры прочих шкафчиков 15.0 (PersonnelLocker) заполняются без события, как в игре.
+        /// </summary>
+        /// <param name="pickup">Создаваемый предмет.</param>
+        /// <param name="chamber">Заполняемая камера.</param>
+        /// <returns><see langword="false"/>, если событие запретило появление предмета.</returns>
+        private static bool Raise(ItemPickupBase pickup, LockerChamber chamber)
+        {
+            if (Exiled.API.Features.Lockers.Chamber.Get(chamber) == null)
+                return true;
+
+            FillingLockerEventArgs ev = new(pickup, chamber);
+            Handlers.Map.OnFillingLocker(ev);
+            return ev.IsAllowed;
         }
     }
 }
