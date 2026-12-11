@@ -46,6 +46,47 @@
 - `Primitive.Type`: тип игры стал `AdminToys.PrimitiveToyType` (значения 0–5 совпадают с `UnityEngine.PrimitiveType`, добавлены Cone/Triangle*).
   Публичный тип свойства оставлен `PrimitiveType`, преобразование приведением.
 
+### Exiled.Events
+- `CustomNetworkManager.OnClientStarted` переименован в `OnClientStart` (`Events.OnEnabled/OnDisabled`).
+- `AnnouncingDecontamination`: в 15.0 `UpdateSpeaker` только плавно меняет громкость каждый кадр, объявление фазы делает
+  `DecontaminationController.UpdateCountdown`. Патч перенесён туда: событие вызывается сразу после вычисления индекса текущей фазы
+  (`num = DecontaminationPhases.IndexOf(_currentPhase)`), до отправки `DecontaminationAnnouncementMessage`. `announcementId` — индекс
+  объявляемой фазы (раньше `_nextPhase`), `PhaseFunction` — `_currentPhase.Function` (раньше `_curFunction`).
+- `RestartingRound`: сеттера `RoundRestart.IsRoundRestarting` больше нет (свойство только читает состояние). Рестарт раунда — один метод
+  `RoundRestart.ServerRestartRound`; транспайлер вставляет `Server.OnRestartingRound()` сразу после `PoolManager.ReturnAllPoolObjects()` —
+  то же место, где в 14.x выставлялся `IsRoundRestarting = true`.
+- `OfflineModeIds`: `PlayerAuthenticationManager.Start` -> `OnStartClient` (хвост метода с `UserId = ...` в IL тот же).
+- `InteractingGenerator`: `ServerInteract` переехал из `Scp079Generator` в виртуальный `GeneratorBase.ServerInteract` (наследник —
+  ещё и новый `EmergencyGenerator`). Патч стоит на `GeneratorBase`; события EXILED (`ActivatingGenerator`, `StoppingGenerator`,
+  `OpeningGenerator`, `ClosingGenerator`, `UnlockingGenerator`) вызываются только для `Scp079Generator` (`this as Scp079Generator`,
+  проверка перед каждым событием), для аварийного генератора — оригинальная логика без событий, как до 15.0 (его не было).
+  Якоря — те же `newobj` событий LabAPI; у `UnlockingGenerator` вставка перед `ldarg.1` следующего выражения (смещение −3, после `stloc.2`).
+  Ветки `CancelButton` в 15.0 нет, второе место `StoppingGenerator` убрано.
+- `GeneratorActivating`: сеттер `Engaged` — виртуальный в `GeneratorBase`; транспайлер заменён префиксом с той же логикой
+  (только для `Scp079Generator`; при запрете — `_leverStopwatch.Restart()` и флаг не ставится).
+- `Focus` (`Scp939.ChangingFocus`): у `Scp939FocusKeySync` нет своего `ServerProcessCmd` — он унаследован от
+  `KeySyncSubroutine<Scp939Role>` (`base.ServerProcessCmd` + `IsKeyHeld = reader.ReadBool()`). Патч — префикс на
+  `KeySyncSubroutine<Scp939Role>.ServerProcessCmd`; код метода общий для всех `KeySyncSubroutine<T>` ссылочных `T` (например, SCP-953),
+  поэтому событие только для `Scp939FocusKeySync`. Префикс читает bool, вызывает событие; при запрете выходит, иначе возвращает позицию
+  ридера и оригинал читает то же значение. Поведение как в 14.x: событие на каждую команду, при запрете состояние не меняется.
+- `SavingVoice`: `MimicryRecorder.OnAnyPlayerKilled` удалён — рекордер стал `ScpKillAssistTracker<Scp939Role>`, сохранение голоса —
+  `OnKillAssist(victim, dh)`. Патч — префикс на `MimicryRecorder.OnKillAssist`, `false` при запрете.
+- `ElevatorTeleporting` (SCP-079): в 15.0 камера — локальная 4 (`Scp079Camera`), комната — `camera.Room`; якоря проверены по IL 15.0.
+- `LockingDown` (SCP-079): комната — локальная 1 (`RoomIdentifier`), смещение перед первым `newobj` −3 (было −6); замена `_cost` прежняя.
+- `DamagingWindow`, `Recontain`/`RecontainingEventArgs`: `BreakableWindow` -> `BreakableGlass` (IL `Damage` и `Recontain` в 15.0 тот же).
+- `Detonation`: `RpcShake` -> `RpcDetonate` в якоре (позиция та же: сразу перед `WarheadEvents.OnDetonated`).
+- Удалены фиксы, которые NW сделала в 15.0 сама:
+  - `FixElevatorChamberAwake` — `AssignedDoors` заполняется лениво, `CurSequence` ставится в `Start` после дверей;
+  - `NWFixScp096BreakingDoor` — `Scp096HitHandler.CheckDoorHit` в 15.0 сам выходит при `BreakableDoor.GetExactState() == 1`;
+  - `FixPickupPreviousOwner` — `InventoryExtensions.ServerDropAmmo` в 15.0 сам ставит `PreviousOwner = new Footprint(inv._hub)`.
+
+### Exiled.Loader
+- Загрузка как плагина LabAPI 15.0 сверена с `LabApi.Loader.PluginLoader`: поиск наследников `Plugin` в сборке, `Plugin<TConfig>`,
+  `Enable/Disable`, `Priority`, `PathManager`, `PluginLoader.Dependencies`, `YamlConfigParser` — без изменений.
+  `RequiredApiVersion => LabApiProperties.CurrentVersion` — `static readonly` (1.2.0), читается в рантайме, проверка мажорной версии проходит.
+- `LabApi.Events.EventManager` в 15.0 удалён (события — `LabEvent` с приоритетами); форк его не вызывает
+  (единственное упоминание — закомментированный старый `OfflineModeJoin`), подписки `+=` на `LabApi.Events.Handlers.*` собираются как есть.
+
 ## Изменения публичного API
 
 - `IStructureSync.PositionSync`, `Locker/Generator/Workstation.PositionSync`: тип `StructurePositionSync` -> `SpawnableStructure`
@@ -54,6 +95,9 @@
 - `Item.TierFlags` (`ItemTierFlags`) удалён вместе с типом игры; вместо него `Item.Rarity` (`ItemRarity`) и `Item.Flags` (`ItemFlags`).
   Плагины FLX `TierFlags` не используют.
 - `Player.Reconnect`: значение по умолчанию `roundRestartType` — `RoundRestartType.ServerRebootRestart` (было `FullRestart`, которого нет).
+- `DamagingWindowEventArgs(BreakableGlass, ...)` и `RecontainingEventArgs(BreakableGlass)` — тип параметра `BreakableWindow` -> `BreakableGlass`.
+- `AnnouncingDecontaminationEventArgs.PhaseFunction`: тип `DecontaminationController.DecontaminationPhase.PhaseFunction` ->
+  `LightContainmentZoneDecontamination.PhaseFunction` (вынесен игрой на уровень пространства имён, значения те же).
 
 ## Требует решения
 
@@ -64,6 +108,28 @@
 - `Window.Type` (`GlassType`) определяется по именам объектов стёкол и комнатам — имена в 15.0 не проверены в игре.
 - `Warhead.Lever` — объект коллайдера рычага вместо трансформа рычага; проверить в игре, если кто-то двигает рычаг.
 - `TeslaGate.Trigger/ForceTrigger` — какую причину (`TriggerReason`) слать клиенту для срабатывания из API: выбрана `Custom`.
+- `SavingVoice`: в 14.x событие вызывалось на любую смерть не замьюченного игрока с согласием на запись — ещё до проверок «939 недавно
+  бил жертву» и «убит своими». В 15.0 событие только когда голос реально сохраняется (`OnKillAssist`). Плагины FLX событие не используют.
+- `GeneratorActivating`/`InteractingGenerator`: для `EmergencyGenerator` (новый генератор 15.0) события EXILED не вызываются —
+  `Generator` API обёртывает только `Scp079Generator`. Нужна ли поддержка аварийного генератора в API — решить отдельно.
 
 ## Портированные патчи
 
+Не собирались под 15.0 и перенесены (якоря и локальные сверены с IL 15.0 через `ildiff.py`):
+- `Exiled.Events/Patches/Events/Map/AnnouncingDecontamination.cs` — новая цель `DecontaminationController.UpdateCountdown`.
+- `Exiled.Events/Patches/Events/Map/GeneratorActivating.cs` — префикс на `GeneratorBase.Engaged` (setter).
+- `Exiled.Events/Patches/Events/Player/InteractingGenerator.cs` — `GeneratorBase.ServerInteract`.
+- `Exiled.Events/Patches/Events/Player/DamagingWindow.cs` — `BreakableGlass.Damage`.
+- `Exiled.Events/Patches/Events/Scp079/ElevatorTeleporting.cs` — локальная камеры, `Scp079Camera.Room`.
+- `Exiled.Events/Patches/Events/Scp079/LockingDown.cs` — локальная комнаты, смещение.
+- `Exiled.Events/Patches/Events/Scp939/Focus.cs` — префикс на `KeySyncSubroutine<Scp939Role>.ServerProcessCmd`.
+- `Exiled.Events/Patches/Events/Scp939/SavingVoice.cs` — префикс на `MimicryRecorder.OnKillAssist`.
+- `Exiled.Events/Patches/Events/Server/RestartingRound.cs` — транспайлер `RoundRestart.ServerRestartRound`.
+- `Exiled.Events/Patches/Events/Warhead/Detonation.cs` — якорь `RpcDetonate`.
+- `Exiled.Events/Patches/Generic/OfflineModeIds.cs` — `PlayerAuthenticationManager.OnStartClient`.
+- `Exiled.Events/Patches/Generic/LastTarget.cs` — только пространство имён `LastHumanTracker` (IL тот же).
+
+Удалены (исправлено в игре): `Exiled.Events/Patches/Fixes/FixElevatorChamberAwake.cs`, `NWFixScp096BreakingDoor.cs`, `FixPickupPreviousOwner.cs`.
+
+Только `using`/`cref` (код патча не менялся): `DisruptorFiring`, `ChangingWearables`, `GetAmmoLimitFix`, `NameTagDetailFix`,
+`ServerHub330Fix`, `ServerHubMicroHidFix`, `ThrownCustomKeycardFix`, `GetCustomAmmoLimit`, `GetCustomCategoryLimit`, `CustomPermsDetailData`.

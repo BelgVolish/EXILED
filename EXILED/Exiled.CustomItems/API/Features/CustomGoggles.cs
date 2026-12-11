@@ -14,6 +14,7 @@ namespace Exiled.CustomItems.API.Features
     using Exiled.Events.EventArgs.Player;
     using Exiled.Events.EventArgs.Scp1344;
 
+    using InventorySystem.Items;
     using InventorySystem.Items.Usables.Scp1344;
 
     using PlayerRoles.FirstPersonControl.Thirdperson.Subcontrollers.Wearables;

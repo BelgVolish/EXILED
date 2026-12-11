@@ -10,6 +10,7 @@ namespace Exiled.Events.Patches.Generic.KeycardDetails
     using Exiled.API.Features.Items.Keycards;
     using HarmonyLib;
     using InventorySystem.Items;
+    using InventorySystem.Items.Identifiers;
     using InventorySystem.Items.Keycards;
 
     /// <summary>

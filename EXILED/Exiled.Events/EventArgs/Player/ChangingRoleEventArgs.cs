@@ -16,6 +16,7 @@ namespace Exiled.Events.EventArgs.Player
     using Exiled.API.Features.Pools;
     using Interfaces;
     using InventorySystem;
+    using InventorySystem.Items;
     using LabApi.Events.Arguments.PlayerEvents;
     using LabApi.Events.Handlers;
     using PlayerRoles;

@@ -14,6 +14,7 @@ namespace Exiled.Events.EventArgs.Player
     using Exiled.API.Extensions;
     using Exiled.API.Features.Pickups;
     using Interfaces;
+    using InventorySystem.Items;
 
     using AmmoPickup = API.Features.Pickups.AmmoPickup;
 

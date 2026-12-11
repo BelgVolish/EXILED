@@ -23,28 +23,31 @@ namespace Exiled.Events.Patches.Events.Map
     using static HarmonyLib.AccessTools;
 
     /// <summary>
-    /// Patches <see cref="DecontaminationController.UpdateSpeaker" />.
+    /// Patches <see cref="DecontaminationController.UpdateCountdown" />.
     /// Adds the <see cref="AnnouncingDecontamination" /> event.
     /// </summary>
     [EventPatch(typeof(Map), nameof(Map.AnnouncingDecontamination))]
-    [HarmonyPatch(typeof(DecontaminationController), nameof(DecontaminationController.UpdateSpeaker))]
+    [HarmonyPatch(typeof(DecontaminationController), nameof(DecontaminationController.UpdateCountdown))]
     internal static class AnnouncingDecontamination
     {
         private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
         {
             List<CodeInstruction> newInstructions = ListPool<CodeInstruction>.Pool.Get(instructions);
 
+            // int num = DecontaminationPhases.IndexOf(_currentPhase);
+            int index = newInstructions.FindIndex(instruction => instruction.opcode == OpCodes.Stloc_0) + 1;
+
             newInstructions.InsertRange(
-                0,
+                index,
                 new CodeInstruction[]
                 {
-                    // this._nextPhase
-                    new(OpCodes.Ldarg_0),
-                    new(OpCodes.Ldfld, Field(typeof(DecontaminationController), nameof(DecontaminationController._nextPhase))),
+                    // num
+                    new(OpCodes.Ldloc_0),
 
-                    // this._curFunction
+                    // this._currentPhase.Function
                     new(OpCodes.Ldarg_0),
-                    new(OpCodes.Ldfld, Field(typeof(DecontaminationController), nameof(DecontaminationController._curFunction))),
+                    new(OpCodes.Ldfld, Field(typeof(DecontaminationController), nameof(DecontaminationController._currentPhase))),
+                    new(OpCodes.Ldfld, Field(typeof(DecontaminationPhase), nameof(DecontaminationPhase.Function))),
 
                     // AnnouncingDecontaminationEventArgs ev = new(int, PhaseFunction)
                     new(OpCodes.Newobj, GetDeclaredConstructors(typeof(AnnouncingDecontaminationEventArgs))[0]),

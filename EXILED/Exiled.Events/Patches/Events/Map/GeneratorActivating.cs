@@ -7,92 +7,38 @@
 
 namespace Exiled.Events.Patches.Events.Map
 {
-    using System.Collections.Generic;
-    using System.Diagnostics;
-    using System.Reflection.Emit;
-
-    using API.Features.Pools;
     using Exiled.Events.Attributes;
     using Exiled.Events.EventArgs.Map;
-
-    using Handlers;
+    using Exiled.Events.Handlers;
 
     using HarmonyLib;
 
     using MapGeneration.Distributors;
 
-    using static HarmonyLib.AccessTools;
-
     /// <summary>
-    /// Patches <see cref="Scp079Generator.Engaged" />.
+    /// Patches <see cref="GeneratorBase.Engaged" /> for <see cref="Scp079Generator"/>.
     /// Adds the <see cref="Map.GeneratorActivating" /> event.
     /// </summary>
     [EventPatch(typeof(Map), nameof(Map.GeneratorActivating))]
-    [HarmonyPatch(typeof(Scp079Generator), nameof(Scp079Generator.Engaged), MethodType.Setter)]
+    [HarmonyPatch(typeof(GeneratorBase), nameof(GeneratorBase.Engaged), MethodType.Setter)]
     internal static class GeneratorActivating
     {
-        private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
+#pragma warning disable SA1313
+        private static bool Prefix(GeneratorBase __instance)
+#pragma warning restore SA1313
         {
-            List<CodeInstruction> newInstructions = ListPool<CodeInstruction>.Pool.Get(instructions);
+            if (__instance is not Scp079Generator scp079Generator)
+                return true;
 
-            Label retModLabel = generator.DefineLabel();
-            Label returnLabel = generator.DefineLabel();
+            GeneratorActivatingEventArgs ev = new(scp079Generator);
 
-            LocalBuilder ev = generator.DeclareLocal(typeof(GeneratorActivatingEventArgs));
+            Map.OnGeneratorActivating(ev);
 
-            // GeneratorActivatedEventArgs ev = new(this, true);
-            //
-            // Map.OnGeneratorActivated(ev);
-            //
-            // if (!ev.IsAllowed)
-            //   return;
-            newInstructions.InsertRange(
-                0,
-                new CodeInstruction[]
-                {
-                    // this
-                    new(OpCodes.Ldarg_0),
+            if (ev.IsAllowed)
+                return true;
 
-                    // true
-                    new(OpCodes.Ldc_I4_1),
-
-                    // GeneratorActivatedEventArgs ev = new(Scp079Generator, bool)
-                    new(OpCodes.Newobj, GetDeclaredConstructors(typeof(GeneratorActivatingEventArgs))[0]),
-                    new(OpCodes.Dup),
-                    new(OpCodes.Dup),
-                    new(OpCodes.Stloc, ev.LocalIndex),
-
-                    // Map.OnGeneratorActivated(ev)
-                    new(OpCodes.Call, Method(typeof(Map), nameof(Map.OnGeneratorActivating))),
-
-                    // if (!ev.IsAllowed)
-                    //    return;
-                    new(OpCodes.Callvirt, PropertyGetter(typeof(GeneratorActivatingEventArgs), nameof(GeneratorActivatingEventArgs.IsAllowed))),
-                    new(OpCodes.Brfalse_S, retModLabel),
-                });
-
-            newInstructions.InsertRange(
-                newInstructions.Count - 1,
-                new[]
-                {
-                    // if (ev.IsAllowed)
-                    //    return;
-                    new CodeInstruction(OpCodes.Ldloc, ev.LocalIndex).WithLabels(retModLabel),
-                    new(OpCodes.Callvirt, PropertyGetter(typeof(GeneratorActivatingEventArgs), nameof(GeneratorActivatingEventArgs.IsAllowed))),
-                    new(OpCodes.Brtrue, returnLabel),
-
-                    // this._leverStopwatch.Restart
-                    new(OpCodes.Ldarg_0),
-                    new(OpCodes.Ldfld, Field(typeof(Scp079Generator), nameof(Scp079Generator._leverStopwatch))),
-                    new(OpCodes.Callvirt, Method(typeof(Stopwatch), nameof(Stopwatch.Restart))),
-                });
-
-            newInstructions[newInstructions.Count - 1].labels.Add(returnLabel);
-
-            for (int z = 0; z < newInstructions.Count; z++)
-                yield return newInstructions[z];
-
-            ListPool<CodeInstruction>.Pool.Return(newInstructions);
+            __instance._leverStopwatch.Restart();
+            return false;
         }
     }
 }

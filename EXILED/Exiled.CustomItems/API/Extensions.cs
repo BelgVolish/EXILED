@@ -13,6 +13,7 @@ namespace Exiled.CustomItems.API
     using Exiled.API.Features;
     using Exiled.API.Features.Items;
     using Exiled.CustomItems.API.Features;
+    using InventorySystem.Items;
 
     /// <summary>
     /// A collection of API methods.

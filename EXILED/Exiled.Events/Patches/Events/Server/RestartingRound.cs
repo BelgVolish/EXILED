@@ -17,6 +17,7 @@ namespace Exiled.Events.Patches.Events.Server
     using Exiled.Events.EventArgs.Player;
     using GameCore;
 
+    using GameObjectPools;
     using HarmonyLib;
 
     using RoundRestarting;
@@ -25,20 +26,27 @@ namespace Exiled.Events.Patches.Events.Server
     using static PlayerList;
 
     /// <summary>
-    /// Patches <see cref="RoundRestart.InitiateRoundRestart"/>.
+    /// Patches <see cref="RoundRestart.ServerRestartRound"/>.
     /// Adds the <see cref="Handlers.Server.RestartingRound" /> event.
     /// </summary>
     [EventPatch(typeof(Handlers.Server), nameof(Handlers.Server.RestartingRound))]
-    [HarmonyPatch(typeof(RoundRestart), nameof(RoundRestart.IsRoundRestarting), MethodType.Setter)]
+    [HarmonyPatch(typeof(RoundRestart), nameof(RoundRestart.ServerRestartRound))]
     internal static class RestartingRound
     {
-        // TODO: Convert to transpiler and bring back old features
-        private static void Prefix(bool value)
+        private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
         {
-            if (!value || value == RoundRestart.IsRoundRestarting)
-                return;
+            List<CodeInstruction> newInstructions = ListPool<CodeInstruction>.Pool.Get(instructions);
 
-            Handlers.Server.OnRestartingRound();
+            // PoolManager.Singleton.ReturnAllPoolObjects();
+            int index = newInstructions.FindIndex(instruction => instruction.Calls(Method(typeof(PoolManager), nameof(PoolManager.ReturnAllPoolObjects)))) + 1;
+
+            // Handlers.Server.OnRestartingRound();
+            newInstructions.Insert(index, new CodeInstruction(OpCodes.Call, Method(typeof(Handlers.Server), nameof(Handlers.Server.OnRestartingRound))));
+
+            for (int z = 0; z < newInstructions.Count; z++)
+                yield return newInstructions[z];
+
+            ListPool<CodeInstruction>.Pool.Return(newInstructions);
         }
     }
 }

@@ -43,10 +43,10 @@ namespace Exiled.Events.Patches.Events.Scp079
 
             LocalBuilder ev = generator.DeclareLocal(typeof(LockingDownEventArgs));
 
-            int offset = -6;
+            int offset = -3;
             int index = newInstructions.FindIndex(instruction => instruction.opcode == OpCodes.Newobj) + offset;
 
-            // LockingDownEventArgs ev = new(Player.Get(base.Owner), base.CurrentCamSync.CurrentCamera.Room, (float)this._cost);
+            // LockingDownEventArgs ev = new(Player.Get(base.Owner), room, (float)this._cost);
             //
             // Handlers.Scp079.OnLockingDown(ev);
             //
@@ -61,11 +61,8 @@ namespace Exiled.Events.Patches.Events.Scp079
                     new(OpCodes.Call, PropertyGetter(typeof(StandardSubroutine<Scp079Role>), nameof(StandardSubroutine<Scp079Role>.Owner))),
                     new(OpCodes.Call, Method(typeof(Player), nameof(Player.Get), new[] { typeof(ReferenceHub) })),
 
-                    // base.CurrentCamSync.CurrentCamera.Room
-                    new(OpCodes.Ldarg_0),
-                    new(OpCodes.Call, PropertyGetter(typeof(Scp079AbilityBase), nameof(Scp079AbilityBase.CurrentCamSync))),
-                    new(OpCodes.Callvirt, PropertyGetter(typeof(Scp079CurrentCameraSync), nameof(Scp079CurrentCameraSync.CurrentCamera))),
-                    new(OpCodes.Callvirt, PropertyGetter(typeof(Scp079Camera), nameof(Scp079Camera.Room))),
+                    // room (camera.Room from base.CurrentCamSync.TryGetCurrentCamera(out camera))
+                    new(OpCodes.Ldloc_1),
 
                     // (float)this._cost
                     new(OpCodes.Ldarg_0),

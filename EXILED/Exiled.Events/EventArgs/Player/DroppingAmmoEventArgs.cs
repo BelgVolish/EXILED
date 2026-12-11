@@ -12,6 +12,7 @@ namespace Exiled.Events.EventArgs.Player
     using Exiled.API.Extensions;
     using Interfaces;
 
+    using InventorySystem.Items;
     using PlayerRoles;
 
     /// <summary>

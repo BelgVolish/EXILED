@@ -14,7 +14,7 @@ namespace Exiled.Events.Patches.Generic
     using Exiled.API.Features;
     using Exiled.API.Features.Pools;
     using HarmonyLib;
-    using PlayerRoles.PlayableScps.HumanTracker;
+    using PlayerRoles.PlayableScps.Trackers;
 
     using static HarmonyLib.AccessTools;
 

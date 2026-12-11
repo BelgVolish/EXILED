@@ -17,6 +17,7 @@ namespace Exiled.Events.EventArgs.Item
     using Exiled.API.Extensions;
 
     using Interfaces;
+    using InventorySystem.Items;
 
     /// <summary>
     /// Contains all information before receiving a preference.

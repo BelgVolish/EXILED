@@ -24,6 +24,7 @@ namespace Exiled.CustomRoles.API.Features
     using Exiled.API.Interfaces;
     using Exiled.Events.EventArgs.Player;
     using FLXLib.Spawns;
+    using InventorySystem.Items;
     using MEC;
     using Mirror;
     using PlayerRoles;

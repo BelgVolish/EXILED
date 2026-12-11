@@ -13,6 +13,7 @@ namespace Exiled.Events.Patches.Fixes
 
     using HarmonyLib;
 
+    using InventorySystem.Items;
     using InventorySystem.Items.Pickups;
     using InventorySystem.Items.Usables.Scp330;
 

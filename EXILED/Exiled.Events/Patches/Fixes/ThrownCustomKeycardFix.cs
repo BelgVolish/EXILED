@@ -15,6 +15,7 @@ namespace Exiled.Events.Patches.Fixes
     using Exiled.API.Features.Pools;
     using HarmonyLib;
     using Interactables.Interobjects.DoorUtils;
+    using InventorySystem.Items;
     using InventorySystem.Items.Keycards;
     using InventorySystem.Items.Pickups;
 
