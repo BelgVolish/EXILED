@@ -25,6 +25,7 @@ namespace Exiled.API.Features.Roles
     using UnityEngine;
     using YamlDotNet.Core.Tokens;
 
+    using ChaosCarGameRole = PlayerRoles.ChaosCar.ChaosCarRole;
     using DestroyedGameRole = PlayerRoles.DestroyedRole;
     using FilmmakerGameRole = PlayerRoles.Filmmaker.FilmmakerRole;
     using HumanGameRole = PlayerRoles.HumanRole;
@@ -38,6 +39,7 @@ namespace Exiled.API.Features.Roles
     using Scp173GameRole = PlayerRoles.PlayableScps.Scp173.Scp173Role;
     using Scp3114GameRole = PlayerRoles.PlayableScps.Scp3114.Scp3114Role;
     using Scp939GameRole = PlayerRoles.PlayableScps.Scp939.Scp939Role;
+    using Scp953GameRole = PlayerRoles.PlayableScps.Scp953.Scp953Role;
     using SpectatorGameRole = PlayerRoles.Spectating.SpectatorRole;
 
     /// <summary>
@@ -476,6 +478,8 @@ namespace Exiled.API.Features.Roles
             FilmmakerGameRole filmmakerRole => new FilmMakerRole(filmmakerRole),
             NoneGameRole noneRole => new NoneRole(noneRole),
             DestroyedGameRole destroyedRole => new DestroyedRole(destroyedRole),
+            Scp953GameRole scp953Role => new Scp953Role(scp953Role),
+            ChaosCarGameRole chaosCarRole => new ChaosCarRole(chaosCarRole),
 
             // Scp1507GameRole scp1507 => new Scp1507Role(scp1507),
             _ => throw new Exception($"Missing role found in Exiled.API.Features.Roles.Role::Create ({role?.RoleTypeId}). Please contact an Exiled developer."),

@@ -177,8 +177,8 @@ namespace Exiled.API.Features
         /// </summary>
         public float AnimationTime
         {
-            get => this.Base._travelTime;
-            set => this.Base._travelTime = value;
+            get => (this.Base._travelTime + this.Base._serverLagCompensation) / 2;
+            set => this.Base._travelTime = (value * 2) - this.Base._serverLagCompensation;
         }
 
         /// <summary>

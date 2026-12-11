@@ -47,10 +47,12 @@ namespace Exiled.Events.Patches.Events.Player
 
             CodeInstruction[] removingInstructions =
                 {
-                    // if (!flag)
+                    // if (referenceHub.inventory.IsDisarmed())
                     //    goto skipRemovingLabel;
-                    new CodeInstruction(OpCodes.Ldloc_S, newInstructions[index - 1].operand).MoveLabelsFrom(newInstructions[index]),
-                    new(OpCodes.Brfalse, skipRemovingLabel),
+                    new CodeInstruction(OpCodes.Ldloc_0).MoveLabelsFrom(newInstructions[index]),
+                    new(OpCodes.Ldfld, Field(typeof(ReferenceHub), nameof(ReferenceHub.inventory))),
+                    new(OpCodes.Call, Method(typeof(DisarmedPlayers), nameof(DisarmedPlayers.IsDisarmed))),
+                    new(OpCodes.Brtrue, skipRemovingLabel),
 
                     // Invoking RemovingHandcuffs event
                     // Player.Get(referenceHub)

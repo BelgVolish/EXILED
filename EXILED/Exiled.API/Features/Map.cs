@@ -263,7 +263,9 @@ namespace Exiled.API.Features
             if (!AlphaWarheadController.SingletonSet)
                 return false;
 
-            AlphaWarheadController.Singleton.RpcDetonate(achieve);
+            foreach (Player player in Player.List)
+                player.SendWarheadExplosionEffect(achieve);
+
             return true;
         }
 

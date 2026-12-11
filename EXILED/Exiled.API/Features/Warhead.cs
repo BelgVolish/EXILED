@@ -246,7 +246,7 @@ namespace Exiled.API.Features
         /// <summary>
         /// Shake all players, like if the warhead has been detonated.
         /// </summary>
-        public static void Shake() => Controller.RpcDetonate(false);
+        public static void Shake() => Map.WarheadExplosionEffect(false);
 
         /// <summary>
         /// Shake all players, like if the warhead has been detonated.
@@ -254,7 +254,7 @@ namespace Exiled.API.Features
         /// <param name="archieve">
         /// If <see langword="true"/>, the shake effect will be archived.
         /// </param>
-        public static void Shake(bool archieve) => Controller.RpcDetonate(archieve);
+        public static void Shake(bool archieve) => Map.WarheadExplosionEffect(archieve);
 
         /// <summary>
         /// Gets whether the provided position will be detonated by the alpha warhead.

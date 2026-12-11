@@ -97,7 +97,7 @@ namespace Exiled.API.Extensions
             {
                 if (SyncVarDirtyBitsValue.Count == 0)
                 {
-                    foreach (PropertyInfo property in typeof(ServerConsole).Assembly.GetTypes()
+                    foreach (PropertyInfo property in typeof(ServerConsole).Assembly.GetTypes().Concat(typeof(SqueakSpawner).Assembly.GetTypes())
                         .SelectMany(x => x.GetProperties())
                         .Where(m => m.Name.StartsWith("Network")))
                     {
@@ -150,7 +150,7 @@ namespace Exiled.API.Extensions
             {
                 if (RpcFullNamesValue.Count == 0)
                 {
-                    foreach (MethodInfo method in typeof(ServerConsole).Assembly.GetTypes()
+                    foreach (MethodInfo method in typeof(ServerConsole).Assembly.GetTypes().Concat(typeof(SqueakSpawner).Assembly.GetTypes())
                         .SelectMany(x => x.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
                         .Where(m => m.GetCustomAttributes(typeof(ClientRpcAttribute), false).Length > 0 || m.GetCustomAttributes(typeof(TargetRpcAttribute), false).Length > 0))
                     {

@@ -13,6 +13,7 @@ namespace Exiled.Events.Patches.Events.Server
     using API.Features.Pools;
     using CustomPlayerEffects.Danger;
     using Exiled.API.Enums;
+    using Exiled.API.Features;
     using Exiled.Events.Attributes;
     using Exiled.Events.EventArgs.Player;
     using GameCore;
@@ -40,13 +41,28 @@ namespace Exiled.Events.Patches.Events.Server
             // PoolManager.Singleton.ReturnAllPoolObjects();
             int index = newInstructions.FindIndex(instruction => instruction.Calls(Method(typeof(PoolManager), nameof(PoolManager.ReturnAllPoolObjects)))) + 1;
 
-            // Handlers.Server.OnRestartingRound();
-            newInstructions.Insert(index, new CodeInstruction(OpCodes.Call, Method(typeof(Handlers.Server), nameof(Handlers.Server.OnRestartingRound))));
+            // OnRestarting(noShutdownMessage);
+            newInstructions.InsertRange(
+                index,
+                new CodeInstruction[]
+                {
+                    new(OpCodes.Ldarg_0),
+                    new(OpCodes.Call, Method(typeof(RestartingRound), nameof(OnRestarting))),
+                });
 
             for (int z = 0; z < newInstructions.Count; z++)
                 yield return newInstructions[z];
 
             ListPool<CodeInstruction>.Pool.Return(newInstructions);
+        }
+
+        private static void OnRestarting(bool noShutdownMessage)
+        {
+            if (noShutdownMessage || Round.IsRestarting)
+                return;
+
+            Round.IsRestarting = true;
+            Handlers.Server.OnRestartingRound();
         }
     }
 }

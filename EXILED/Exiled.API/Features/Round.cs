@@ -194,6 +194,11 @@ namespace Exiled.API.Features
         }
 
         /// <summary>
+        /// Gets or sets a value indicating whether the round restart has already started (until the next round's lobby is loaded).
+        /// </summary>
+        internal static bool IsRestarting { get; set; }
+
+        /// <summary>
         /// Restarts the round with custom settings.
         /// </summary>
         /// <param name="fastRestart">
@@ -215,6 +220,9 @@ namespace Exiled.API.Features
         {
             if (overrideRestartAction)
                 ServerStatic.StopNextRound = restartAction;
+
+            if (IsRestarting)
+                return;
 
             RoundRestart.ServerRestartRound();
         }

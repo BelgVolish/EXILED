@@ -25,16 +25,40 @@
 - `Server.RestartRedirect/ShutdownRedirect`: `new RoundRestartMessage(port, 0)` — конструктор редиректа 15.0, поведение то же.
 - `Round.Restart`: `RoundRestart.InitiateRoundRestart` + `CustomNetworkManager.EnableFastRestart` -> `RoundRestart.ServerRestartRound()`.
   В 15.0 один режим рестарта раунда (игроки остаются, как при fast restart), параметр `fastRestart` ни на что не влияет.
-- `ExplosionDamageHandler` получил параметр жертвы (броня берётся у жертвы, а не у атакующего): в `Player.Hurt(attacker, ...)` и
-  `GenericDamageHandler(DamageType.Explosion)` передаётся footprint цели.
+  В 14.x повторный `InitiateRoundRestart` во время идущего рестарта выходил по `IsRoundRestarting`; в 15.0 у `ServerRestartRound`
+  такой защиты и самого свойства нет. Восстановлено флагом `Round.IsRestarting` (internal): ставится при первом рестарте раунда
+  (патч `RestartingRound`), сбрасывается при загрузке лобби (`WaitingForPlayers`, хост-хаб пересоздаётся на каждый рестарт —
+  `CharacterClassManager.Start` пишет «Waiting for players...» после `ServerRoundRestartOperation`, проверено по логу стенда).
+  Повторный `Round.Restart` (и `Server.Restart`) только меняет `StopNextRound`, как в 14.x. Отличие от 14.x: повторный вызов
+  не дёргает ещё раз LabAPI `RoundRestarted` и `ReturnAllPoolObjects` (в 14.x они стояли до проверки флага).
+  Повторные вызовы из самой игры (RA `roundrestart` во время авто-рестарта) EXILED не перехватывает — это поведение игры 15.0.
+- `ExplosionDamageHandler` получил параметр жертвы (15.0 берёт броню жертвы, 14.x брала броню атакующего). Чтобы урон не изменился,
+  в `Player.Hurt(attacker, damage, force, armorPenetration)` вторым аргументом передаётся `attacker.Footprint` — снижение урона по броне
+  атакующего, как в 14.x. В `GenericDamageHandler(DamageType.Explosion)` `armorPenetration = 0`, конструктор игры (и в 14.x, и в 15.0)
+  при 0 сразу выходит и броню не читает — там передаётся footprint цели, на урон это не влияет.
 - `Generator`: `HasFlag` стал статическим в `GeneratorBase`; `_lastActivator` -> свойство `LastActivator`.
-- `Lift`: `_animationTime` -> `_travelTime` (то же время поездки, сравнивается с `TargetLagCompensation`); `RotationTime` — `_rotationTime`
-  у `StandardElevatorChamber` (у других видов лифта 15.0 поворота нет -> 0). `Bounds`: явного приведения `RelativeBounds -> Bounds` больше нет,
+- `Lift.AnimationTime`: в 14.x `_animationTime` — длительность каждой из двух фаз (`MovingAway`, затем `Arriving` с перезапуском
+  секундомера), поездка = `2 × (_animationTime − lag)`. В 15.0 `_travelTime` — вся поездка одним секундомером (переход фаз по
+  `_teleportRelativeTime`), поездка = `_travelTime − lag`. Чтобы значение и скорость лифта остались как в 14.x:
+  `get => (_travelTime + lag) / 2`, `set => _travelTime = 2 × value − lag`, `lag = _serverLagCompensation` (на сервере
+  `TargetLagCompensation` равен ему). Так `LiftTime` FLX-Utiles и `MoveTime` дают те же секунды. `RotationTime` — `_rotationTime`
+  у `StandardElevatorChamber` (у других видов лифта 15.0 поворота нет -> 0); смысл числа сменился (14.x — доля полупути,
+  15.0 — доля всей поездки), в FLX не используется. `Bounds`: явного приведения `RelativeBounds -> Bounds` больше нет,
   оставлено то же значение, что давало старое приведение: `new Bounds(Origin, Extents)`.
 - `Map.DecontaminationState/RemainingDecontaminationTime/IsDecontaminationEnabled`: деконтаминация переписана. `DecontaminationStatus`
   вынесен в пространство `LightContainmentZoneDecontamination` (`None` -> `Countdown`, `Forced` -> `Decontaminating`, числа те же);
   `_nextPhase` (индекс) -> индекс `_currentPhase` в `DecontaminationPhases`; `GetServerTime` -> `DecontaminationController.ElapsedTime`.
-- `AlphaWarheadController.RpcShake` переименован в `RpcDetonate` (тот же клиентский эффект: тряска, туман, ачивка).
+- `AlphaWarheadController.RpcShake` переименован в `RpcDetonate` (тот же клиентский эффект: тряска, туман, ачивка). Но в 15.0
+  `OnDetonated` вызывается из `UserCode_RpcDetonate` (в 14.x — прямо в `Detonate`), а хост сам исполняет свой ClientRpc: широковещательный
+  `RpcDetonate` на сервере запустил бы обработчики настоящего взрыва (`WaveManager` — таймеры волн, `EmergencyGenerator`,
+  `Scp079LostSignalHandler`). Поэтому `Warhead.Shake()`/`Shake(bool)` и `Map.WarheadExplosionEffect` шлют RPC только клиентам —
+  `Player.SendWarheadExplosionEffect` (адресный `SendFakeTargetRpc`) каждому из `Player.List`, как `RpcShake` в 14.x без серверных эффектов.
+- `Role.Create`: новые роли 15.0 `Scp953` (`FpcStandardScp`, выпадает обычной SCP при отсутствии 079) и `DrivableChaosCar`
+  (`ChaosCarRole : PlayerRoleBase`) уходили в `throw` и обрывали `InitializeNewRole` (транспайлер `ChangingRoleAndSpawned`).
+  Добавлены обёртки `Scp953Role` (`FpcRole`, `ISubroutinedScpRole`, `IHumeShieldRole`) и `ChaosCarRole` (`Role`, `IVoiceRole`).
+  `RoleExtensions.GetTeam`: `Scp953` -> `Team.SCPs`, `DrivableChaosCar` -> `Team.OtherAlive` (как `Team` ролей игры).
+- `MirrorExtensions.SyncVarDirtyBits/RpcFullNames`: в 15.0 сетевые типы разнесены по `Northwood.SCPSL` и `Assembly-CSharp`
+  (`SqueakSpawner`); сканируются обе сборки, иначе `SendFakeSyncVar/SendFakeTargetRpc` для них падали с `KeyNotFoundException`.
 - `Warhead.Lever`: поля `lever` у панели нет (рычаг анимируется аниматором) — возвращается объект `InteractableCollider` рычага
   (`PanelColliderId.Lever`) панели, `null`, если не найден.
 - `Player.PlayShieldBreakSound`: `ShieldBreakMessage.Target` (хаб) -> `TargetNetId`.
@@ -59,9 +83,15 @@
   `DecontaminationController.UpdateCountdown`. Патч перенесён туда: событие вызывается сразу после вычисления индекса текущей фазы
   (`num = DecontaminationPhases.IndexOf(_currentPhase)`), до отправки `DecontaminationAnnouncementMessage`. `announcementId` — индекс
   объявляемой фазы (раньше `_nextPhase`), `PhaseFunction` — `_currentPhase.Function` (раньше `_curFunction`).
-- `RestartingRound`: сеттера `RoundRestart.IsRoundRestarting` больше нет (свойство только читает состояние). Рестарт раунда — один метод
-  `RoundRestart.ServerRestartRound`; транспайлер вставляет `Server.OnRestartingRound()` сразу после `PoolManager.ReturnAllPoolObjects()` —
-  то же место, где в 14.x выставлялся `IsRoundRestarting = true`.
+  Отличие от 14.x: условие `_justJoinedCooldown >= 10` (первые ~10 с раунда объявление и событие на сервере подавлялись) в 15.0
+  перенесено игрой на клиент (`_joinedAnnouncementCooldown` в `OnClientAnnouncementReceived`); серверный `UpdateCountdown` его не проверяет,
+  поэтому событие может прийти и в эти секунды. Кулдаун на сервере не добавлен — его нет и в самой игре; слушателей в FLX нет.
+- `RestartingRound`: свойства `RoundRestart.IsRoundRestarting` в 15.0 нет. Рестарт раунда — один метод
+  `RoundRestart.ServerRestartRound`; транспайлер вставляет вызов сразу после `PoolManager.ReturnAllPoolObjects()` — то же место,
+  где в 14.x выставлялся `IsRoundRestarting = true`. Как в 14.x, событие (и внутренняя очистка `Handlers.Internal.Round.OnRestartingRound`)
+  вызывается один раз за рестарт и не вызывается на `sr`/`softrestart`: в 14.x `SoftRestartCommand` звал `ChangeLevel` напрямую, а сеттер
+  срабатывал только на переходе false->true. В 15.0 `sr` идёт через `ServerRestartRound(noShutdownMessage: true)` (единственный вызов с `true`),
+  поэтому событие пропускается при `noShutdownMessage` и при уже поднятом `Round.IsRestarting` (см. `Round.Restart`).
 - `OfflineModeIds`: `PlayerAuthenticationManager.Start` -> `OnStartClient` (хвост метода с `UserId = ...` в IL тот же).
 - `InteractingGenerator`: `ServerInteract` переехал из `Scp079Generator` в виртуальный `GeneratorBase.ServerInteract` (наследник —
   ещё и новый `EmergencyGenerator`). Патч стоит на `GeneratorBase`; события EXILED (`ActivatingGenerator`, `StoppingGenerator`,
@@ -77,7 +107,9 @@
 - `Decontaminating`: в 15.0 газ и урон идут из `Update` по `DecontaminationOverride == Decontaminating`, а `FinishDecontamination`
   вызывается уже из сеттера этого статуса — запрет внутри него не остановил бы газ. Патч — префикс на сеттер
   `DecontaminationController.DecontaminationOverride`: при `value == Decontaminating` вызывается `Map.Decontaminating`, при запрете
-  сеттер пропускается (статус не меняется: ни газа, ни урона, ни блокировки лифтов — как `IsAllowed = false` в 14.x). Через сеттер идут
+  сеттер пропускается: ни газа, ни урона, ни блокировки лифтов, как при `IsAllowed = false` в 14.x. Отличие от 14.x — сетевой статус:
+  в 14.x к моменту события `Network_decontaminationOverride` уже был `Forced` и уходил клиентам (UI/звук «идёт обеззараживание» без газа),
+  в 15.0 отказ оставляет `Countdown` (выставить статус без газа нельзя — газ включает сам статус). Через сеттер идут
   все пути: финальная фаза отсчёта, RA `decontamination force`, LabAPI `Decontamination.Status`, `Map.StartDecontamination`.
 - `Focus` (`Scp939.ChangingFocus`): у `Scp939FocusKeySync` нет своего `ServerProcessCmd` — он унаследован от
   `KeySyncSubroutine<Scp939Role>` (`base.ServerProcessCmd` + `IsKeyHeld = reader.ReadBool()`). Патч — префикс на
@@ -129,6 +161,13 @@ API (из порта компиляции):
 - `Lift.Bounds` по-прежнему вдвое меньше реальной кабины (так работало старое приведение игры); `RelativeBounds.Contains` учёл бы
   поворот и полный размер — но это изменит `Lift.Players`, `Lift.Get(Vector3)`, `IsInElevator`.
 - `Window.Type` (`GlassType`) определяется по именам объектов стёкол и комнатам — имена в 15.0 не проверены в игре.
+- Типы комнат 15.0 (стенд beta15, лог `[ROOMTYPE UNKNOWN]`, `_tools/exiled_runtime_20261211.md`): поверхность не разбита — объект
+  `Outside` есть, `RoomType.Surface` и `Room.Get(RoomType.Surface)` работают. Новые комнаты получают `RoomType.Unknown`: на поверхности
+  `SZ_CASSIE_ROOM`, `SurfaceZone_ArtPass`; в зонах `LCZ_ChkpC`, `HCZ_ChkpC`, `LCZ_Plants_2`, `LCZ_Curve_Closet`, `LCZ_TCross_Closet`,
+  `HCZ_Corner_Deep Variant 1–5`. `Zone` у них верный (`ZoneType.Surface` и т. д.). Сводить к `Surface` не стали: `Room.Get(RoomType.Surface)`
+  мог бы вернуть не `Outside`. Решить: новые значения `RoomType` (только в конец enum) или сведение вариантов (`*_Closet`, `Variant N`) к базовым.
+- `ElevatorType`: новые `ElevatorGroup` 15.0 (`LczC01/02`, `Scp914`, `SzMiniwaveSpawn01–05`) дают `ElevatorType.Unknown` — в 14.x этих
+  лифтов не было, регрессии нет; `LiftTime` FLX-Utiles их не видит. Нужны ли значения enum (в конец) — решить отдельно.
 - `Warhead.Lever` — объект коллайдера рычага вместо трансформа рычага; проверить в игре, если кто-то двигает рычаг.
 - `TeslaGate.Trigger/ForceTrigger` — какую причину (`TriggerReason`) слать клиенту для срабатывания из API: выбрана `Custom`.
 - `GeneratorActivating`/`InteractingGenerator`/`GeneratorList`: для `EmergencyGenerator` (новый генератор 15.0) события EXILED не вызываются,
@@ -210,7 +249,7 @@ API (из порта компиляции):
 | `Events/Player/Left.cs` | ok_unchanged | Вставка в 0 — EXILED `Left` раньше LabAPI `PlayerLeaving` |
 | `Events/Player/PickingUp330.cs` | ok_unchanged | Вставка в 0 со своим `return false` |
 | `Events/Player/PreAuthenticating.cs` | ok_unchanged | IL совпадает целиком; `REMOVED` в сортировке — ложное (`ConnectionRequest` сменил сборку) |
-| `Events/Player/ProcessDisarmMessage.cs` | ported | Removing — смещение −4 и условие по флагу `CanUndisarm`; Handcuffing — условие `CanStartDisarming` (проверка ушла после LabAPI `Cuffing`) |
+| `Events/Player/ProcessDisarmMessage.cs` | ported | Removing — смещение −4 (перед `ldloc.0` после `stloc.s 4 = CanUndisarm`), условие «снимающий не связан» (`!referenceHub.inventory.IsDisarmed()`) — как в 14.x: события `RemovingHandcuffs`/`RemovedHandcuffs` идут и для тех, кому игра снять не даст (SCP и др.), `Removed` — без фактического снятия; Handcuffing — условие `CanStartDisarming` (проверка ушла после LabAPI `Cuffing`) |
 | `Events/Player/ReceivingGunSound.cs` | ok_unchanged | IL SAME; `REMOVED` в сортировке — ложное |
 | `Events/Player/ReceivingVoiceMessage.cs` | ok_unchanged | Якоря `ValidateReceive`−5/+10 и локальные 1/4/5 те же |
 | `Events/Player/SavingByAntiScp207.cs` | ok_unchanged | Последний `ldloc.1`+1 тот же |
@@ -247,7 +286,7 @@ API (из порта компиляции):
 | `Events/Scp939/SavingVoice.cs` | ported | Префикс на `KillAssistTracker<Scp939Role>.OnAnyPlayerKilled` — точка и проверки как в 14.x |
 | `Events/Server/ChoosingStartTeamQueue.cs` | ok_unchanged (инт.) | `GetString`+1 в неизменной части `OnRoundStarted` |
 | `Events/Server/Reporting.cs` | ok_unchanged (инт.) | IL отличается только `RegisterInput(null)` до якорей |
-| `Events/Server/RestartingRound.cs` | ported | Транспайлер `RoundRestart.ServerRestartRound` после `ReturnAllPoolObjects` |
+| `Events/Server/RestartingRound.cs` | ported | Транспайлер `RoundRestart.ServerRestartRound` после `ReturnAllPoolObjects`; один раз за рестарт, без `sr` (`noShutdownMessage`) |
 | `Events/Server/RoundEnd.cs` | ok_unchanged (инт.) | До логики лидирующей команды IL тот же; `ldloc.s 20`, поля `<leadingTeam>5__4`/`<newList>5__3`, `RoundEndingEventArgs`−2, `auto_round_restart_time`+7, `RpcShowRoundSummary`+1 на местах; `REMOVED` в сортировке — ложное |
 | `Events/Warhead/ChangingLeverStatus.cs` | ok_unchanged (инт.) | `set_Networkenabled`−5 — та же точка после LabAPI `InteractingWarheadLever` |
 | `Events/Warhead/Detonation.cs` | ported | Якорь `RpcShake` → `RpcDetonate`, место то же |
