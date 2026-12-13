@@ -111,17 +111,32 @@ namespace Exiled.Events.Patches.Fixes
         [HarmonyPatch(typeof(Respawning.WaveUpdateMessage), nameof(Respawning.WaveUpdateMessage.ServerSendUpdate))]
         internal static class MessagePatch
         {
+            private static bool originalRuns;
+
+            /// <summary>
+            /// Последний префикс: Harmony не вызывает его, если другой префикс уже отменил оригинал, а постфиксу __runOriginal не передаёт.
+            /// </summary>
+            /// <returns>Always <see langword="true"/>.</returns>
+            [HarmonyPriority(Priority.Last)]
+            private static bool Prefix()
+            {
+                originalRuns = true;
+                return true;
+            }
+
 #pragma warning disable SA1313
-            private static void Postfix(SpawnableWaveBase wave, Respawning.UpdateMessageFlags flags, bool __runOriginal)
+            private static void Postfix(SpawnableWaveBase wave, Respawning.UpdateMessageFlags flags)
 #pragma warning restore SA1313
             {
                 bool cancelled = Cancelled;
+                bool runs = originalRuns;
+                originalRuns = false;
                 Cancelled = false;
 
                 if ((flags & Respawning.UpdateMessageFlags.Trigger) == 0 || wave is not NtfSpawnWave || !NetworkServer.active)
                     return;
 
-                OnTriggerMessage(wave, __runOriginal && !cancelled);
+                OnTriggerMessage(wave, runs && !cancelled);
             }
         }
 
