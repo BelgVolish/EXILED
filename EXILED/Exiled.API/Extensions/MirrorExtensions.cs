@@ -161,8 +161,21 @@ namespace Exiled.API.Extensions
 
                         byte[] bytecodes = methodBody.GetILAsByteArray();
 
+                        int ldstr = -1;
+                        for (int i = 0; i + 4 < bytecodes.Length; i++)
+                        {
+                            if (bytecodes[i] == (byte)OpCodes.Ldstr.Value && bytecodes[i + 4] == 0x70)
+                            {
+                                ldstr = i;
+                                break;
+                            }
+                        }
+
+                        if (ldstr < 0)
+                            continue;
+
                         if (!RpcFullNamesValue.ContainsKey($"{method.ReflectedType.Name}.{method.Name}"))
-                            RpcFullNamesValue.Add($"{method.ReflectedType.Name}.{method.Name}", method.Module.ResolveString(BitConverter.ToInt32(bytecodes, bytecodes.IndexOf((byte)OpCodes.Ldstr.Value) + 1)));
+                            RpcFullNamesValue.Add($"{method.ReflectedType.Name}.{method.Name}", method.Module.ResolveString(BitConverter.ToInt32(bytecodes, ldstr + 1)));
                     }
                 }
 

@@ -35,8 +35,8 @@ namespace Exiled.Events.Patches.Events.Player
 
             LocalBuilder ev = generator.DeclareLocal(typeof(MakingNoiseEventArgs));
 
-            int offset = -1;
-            int index = newInstructions.FindIndex(x => x.Is(OpCodes.Callvirt, PropertyGetter(typeof(PlayerEffectsController), nameof(PlayerEffectsController.AllEffects)))) + offset;
+            int offset = -4;
+            int index = newInstructions.FindIndex(x => x.Calls(Method(typeof(AnimatedCharacterModel), nameof(AnimatedCharacterModel.ProcessEffects)))) + offset;
 
             newInstructions.InsertRange(
                 index,
