@@ -381,3 +381,10 @@ API (из порта компиляции):
 - В 15.0 у `BaseLocker` два наследника: `Locker` (обёрнут) и новый `PersonnelLocker` (не обёрнут). Камеры `PersonnelLocker` при заполнении шли в событие `FillingLocker`,
   `Chamber.Get` создавал `Chamber` с `locker == null` → NRE в `LockerChamber.SpawnItem`, `ServerFillChambers` не завершался и повторялся каждый кадр (≈8 NRE/с, шкафчики пустые).
 - `Chamber.Get` возвращает `null` для камеры без обёрнутого `Locker`; транспайлер `FillingLocker` зовёт `Raise`: для таких камер событие не поднимается, предмет спавнится как в игре.
+
+## Сборка 27344072 (13.12.2026)
+
+- `MirrorExtensions.RpcFullNames`: `ldstr` искался по первому байту `0x72`, в RPC вертолёта он встречается в операнде → «Token … is not a valid string token», `Events.OnEnabled` падал. Теперь берётся первый `0x72`, у которого старший байт токена `0x70`.
+- `MakingNoise`: перебор эффектов вынесен в `AnimatedCharacterModel.ProcessEffects`; вставка перед его вызовом, локал 0 — по-прежнему дистанция.
+- Вертолёт МОГ (`Fixes/NtfHelicopterArrival`): игра запускает его `WaveManager.OnWaveAnimation` до отправки `WaveUpdateMessage` Trigger, и отмена сообщения (префикс плагина, `SpawningTeamVehicle`) его не убирала, а МОГ спускались по тросам из вертолёта. Как в 14.x: транспорт есть только при реально отправленном Trigger; без него волна ждёт ту же `AnimationDuration`, МОГ (`RoleChangeReason.Respawn`) появляются на обычных точках (`TryGetConditionalSpawnpoint` → false). `SpawningTeamVehicle` при отмене ставит `NtfHelicopterArrival.Cancelled`.
+- `Respawn.PlayEffect` → `WaveManager.ServerPlayAnimation`: только сообщение клиентам больше не запускает вертолёт на сервере. Побочно волна на время анимации считается «играющей» (как у RA `wave … trigger`).
