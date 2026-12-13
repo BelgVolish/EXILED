@@ -13,6 +13,7 @@ namespace Exiled.Events.Patches.Events.Map
     using Exiled.API.Features.Pools;
     using Exiled.Events.Attributes;
     using Exiled.Events.EventArgs.Map;
+    using Exiled.Events.Patches.Fixes;
 
     using HarmonyLib;
 
@@ -66,12 +67,17 @@ namespace Exiled.Events.Patches.Events.Map
                 // if (!ev.IsAllowed)
                 //    return;
                 new(OpCodes.Callvirt, PropertyGetter(typeof(SpawningTeamVehicleEventArgs), nameof(SpawningTeamVehicleEventArgs.IsAllowed))),
-                new(OpCodes.Brfalse_S, retLabel),
+                new(OpCodes.Brfalse, retLabel),
 
                 new CodeInstruction(OpCodes.Ldloc_S, msg.LocalIndex).WithLabels(continueLabel),
             });
 
-            newInstructions[newInstructions.Count - 1].WithLabels(retLabel);
+            newInstructions.AddRange(new CodeInstruction[]
+            {
+                new CodeInstruction(OpCodes.Ldc_I4_1).WithLabels(retLabel),
+                new(OpCodes.Call, PropertySetter(typeof(NtfHelicopterArrival), nameof(NtfHelicopterArrival.Cancelled))),
+                new(OpCodes.Ret),
+            });
 
             for (int z = 0; z < newInstructions.Count; z++)
                 yield return newInstructions[z];

@@ -214,7 +214,7 @@ namespace Exiled.API.Features
         /// Play the spawn effect of a <see cref="SpawnableWaveBase"/>.
         /// </summary>
         /// <param name="wave">The <see cref="SpawnableWaveBase"/> whose effect should be played.</param>
-        public static void PlayEffect(SpawnableWaveBase wave) => WaveUpdateMessage.ServerSendUpdate(wave, UpdateMessageFlags.Trigger);
+        public static void PlayEffect(SpawnableWaveBase wave) => WaveManager.ServerPlayAnimation(wave);
 
         /// <summary>
         /// Play the spawn effect of a target <see cref="SpawnableFaction"/>.
