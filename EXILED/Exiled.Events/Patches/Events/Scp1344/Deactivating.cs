@@ -13,8 +13,11 @@ namespace Exiled.Events.Patches.Events.Scp1344
     using Exiled.Events.Attributes;
     using Exiled.Events.EventArgs.Scp1344;
 
+    using Footprinting;
     using HarmonyLib;
 
+    using InventorySystem;
+    using InventorySystem.Items.Pickups;
     using InventorySystem.Items.Usables.Scp1344;
     using InventorySystem.Items.Usables.Scp244;
 
@@ -58,7 +61,11 @@ namespace Exiled.Events.Patches.Events.Scp1344
                 }
 
                 __instance.ActivateFinalEffects();
-                __instance.ServerDropItem(__instance);
+
+                // Как base.ServerDropItem(true) в игре: переопределение Scp1344Item в статусе Deactivating возвращает null, и очки не снимались.
+                ItemPickupBase pickup = __instance.OwnerInventory.ServerCreatePickup(__instance, new PickupSyncInfo(__instance.ItemTypeId, __instance.Weight, __instance.ItemSerial));
+                __instance.OwnerInventory.ServerRemoveItem(__instance.ItemSerial, pickup);
+                pickup.PreviousOwner = new Footprint(__instance.Owner);
 
                 DeactivatedEventArgs ev = new(Item.Get(__instance));
                 Handlers.Scp1344.OnDeactivated(ev);
