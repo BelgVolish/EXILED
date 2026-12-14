@@ -16,6 +16,7 @@ namespace Exiled.API.Extensions
     using InventorySystem.Items.Scp1509;
     using PlayerRoles.PlayableScps.Scp1507;
     using PlayerRoles.PlayableScps.Scp3114;
+    using PlayerRoles.PlayableScps.Scp953;
     using PlayerStatsSystem;
 
     /// <summary>
@@ -115,9 +116,17 @@ namespace Exiled.API.Extensions
         public static bool IsScp(this DamageType type, bool checkItems = true) => type switch
         {
             DamageType.Scp or DamageType.Scp049 or DamageType.Scp096 or DamageType.Scp106 or DamageType.Scp173 or DamageType.Scp939 or DamageType.Scp0492 or DamageType.Scp3114 => true,
+            DamageType.Scp953Slash or DamageType.Scp953Pounce or DamageType.Scp953Grappled or DamageType.Scp953None => true,
             DamageType.Scp018 or DamageType.Scp207 when checkItems => true,
             _ => false,
         };
+
+        /// <summary>
+        /// Check if a <see cref="DamageType">damage type</see> is caused by <see cref="PlayerRoles.RoleTypeId.Scp953"/>.
+        /// </summary>
+        /// <param name="type">The damage type to be checked.</param>
+        /// <returns>Returns whether the <see cref="DamageType"/> is caused by SCP-953.</returns>
+        public static bool IsScp953(this DamageType type) => type is DamageType.Scp953Slash or DamageType.Scp953Pounce or DamageType.Scp953Grappled or DamageType.Scp953None;
 
         /// <summary>
         /// Check if a <see cref="DamageType">damage type</see> is caused by a status effect.
@@ -174,6 +183,14 @@ namespace Exiled.API.Extensions
                         Scp049DamageHandler.AttackType.Instakill => DamageType.Scp049,
                         Scp049DamageHandler.AttackType.Scp0492 => DamageType.Scp0492,
                         _ => DamageType.Unknown,
+                    };
+                case Scp953DamageHandler scp953DamageHandler:
+                    return scp953DamageHandler.DamageType switch
+                    {
+                        Scp953DamageType.Slash => DamageType.Scp953Slash,
+                        Scp953DamageType.Pounce => DamageType.Scp953Pounce,
+                        Scp953DamageType.Grappled => DamageType.Scp953Grappled,
+                        _ => DamageType.Scp953None,
                     };
                 case Scp3114DamageHandler scp3114DamageHandler:
                     return scp3114DamageHandler.Subtype switch

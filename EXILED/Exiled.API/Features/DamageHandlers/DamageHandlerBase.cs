@@ -20,6 +20,7 @@ namespace Exiled.API.Features.DamageHandlers
     using PlayerRoles.PlayableScps.Scp1507;
     using PlayerRoles.PlayableScps.Scp3114;
     using PlayerRoles.PlayableScps.Scp939;
+    using PlayerRoles.PlayableScps.Scp953;
     using PlayerStatsSystem;
 
     using BaseHandler = PlayerStatsSystem.DamageHandlerBase;
@@ -230,6 +231,14 @@ namespace Exiled.API.Features.DamageHandlers
                     return DamageType.GrayCandy;
                 case Scp1509DamageHandler:
                     return DamageType.Scp1509;
+                case Scp953DamageHandler scp953DamageHandler:
+                    return scp953DamageHandler.DamageType switch
+                    {
+                        Scp953DamageType.Slash => DamageType.Scp953Slash,
+                        Scp953DamageType.Pounce => DamageType.Scp953Pounce,
+                        Scp953DamageType.Grappled => DamageType.Scp953Grappled,
+                        _ => DamageType.Scp953None,
+                    };
                 case Scp3114DamageHandler scp3114DamageHandler:
                     return scp3114DamageHandler.Subtype switch
                     {

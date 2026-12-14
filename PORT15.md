@@ -388,3 +388,16 @@ API (из порта компиляции):
 - `MakingNoise`: перебор эффектов вынесен в `AnimatedCharacterModel.ProcessEffects`; вставка перед его вызовом, локал 0 — по-прежнему дистанция.
 - Вертолёт МОГ (`Fixes/NtfHelicopterArrival`): игра запускает его `WaveManager.OnWaveAnimation` до отправки `WaveUpdateMessage` Trigger, и отмена сообщения (префикс плагина, `SpawningTeamVehicle`) его не убирала, а МОГ спускались по тросам из вертолёта. Как в 14.x: транспорт есть только при реально отправленном Trigger; без него волна ждёт ту же `AnimationDuration`, МОГ (`RoleChangeReason.Respawn`) появляются на обычных точках (`TryGetConditionalSpawnpoint` → false). `SpawningTeamVehicle` при отмене ставит `NtfHelicopterArrival.Cancelled`.
 - `Respawn.PlayEffect` → `WaveManager.ServerPlayAnimation`: только сообщение клиентам больше не запускает вертолёт на сервере. Побочно волна на время анимации считается «играющей» (как у RA `wave … trigger`).
+
+## Обёртки 15.0 из EXILED 10.0.0-beta1 (14.12.2026)
+
+Перенесено выборочно из апстрима `v10.0.0-beta1` (c990dae72). Новые члены перечислений — только в конец: номера всех 961 прежних членов сверены отражением с DLL беты, сдвигов нет.
+- `Scp953Role`: способности (Bewitch, DisguiseExpiration, Essence, FoxHunt, Grapple, Inventory, KillAssist, Polymorphic, Pounce, Slash), `MovementModule`, `AttackCooldown`, `ISpawnableScp`.
+- `DamageType.Scp953Slash/Pounce/Grappled/None` и `IsScp953`; `IsScp` их учитывает. Раньше `Scp953DamageHandler` (наследник `AttackerDamageHandler`) давал `Unknown`.
+- `EffectType.BarbedWire/MouseLock/Grappled/Hexed/Rappelling`.
+- `Phone`/`PhoneType` (обёртка `LandlinePhone`), `EmergencyGenerator`, `Hazards.MetalGate`, `Hazards.BarbedWire`; регистрация постфиксом на `Start` (`Patches/Generic/PhoneList.cs`), уничтоженные записи вычищаются при регистрации новых (очистка на `MapGenerated` могла бы сработать после `Start`). У апстрима `EmergencyGenerator` нигде не создаётся, `BarbedWire` — пустой internal-класс, `MetalGate` — без регистрации; здесь все рабочие. Оба телефона КПП в игре называются `UNNAMED PHONE` (имени `UNNAMED PHONE BRAVO` апстрима в данных игры нет) — A/B по комнате.
+- Двери: `SurfaceExterior*`, `SurfaceInteriorSingleDoor`, `GarageDoor*`, `Lcz914Up/Down`, `EzGateBSecurity/Hallway` вместо грубых `Scp914KeycardDoor`/`GateBCloset` (их ввёл сам порт 15.0, ни плагины, ни конфиги их не используют; члены оставлены). `SurfaceDoor` — запасной вариант для прочих дверей поверхности, `ElevatorMiniwave` не менялся.
+- Камеры: 40 новых имён 15.0 (PT, 914, КПП C, CASSIE, Gate A/B, гараж); каждое имя сверено с данными игры. `173 STAIRS`/`173 CONT CHAMBER` по-прежнему по комнате, `GATE A ELEVATORS` — `EzGateAElevators`.
+- Стёкла: `Scp127Small/Large`, `GateBSecurity/Hallway`; поверхность одна комната (`RoomType.Surface`), поэтому окна CASSIE и Gate A различаются по вложенному `RoomIdentifier` (`SZ_CASSIE_ROOM`, `SZ_GATE_A`), остальное — `GlassType.Surface`. Прочие стёкла — как раньше, по комнате.
+- `LockerType.*PersonnelLocker` — только поиск по имени (`GetLockerTypeByName`): `PersonnelLocker` не оборачивается в `Locker` ни здесь, ни у апстрима.
+- Не переносилось: разбиение `RoomType.Surface` (на нём стоят конфиги), прочие новые `DamageType`/`PrefabType`, перевод событий на LabAPI, `ChaosCarRole` у апстрима отсутствует.

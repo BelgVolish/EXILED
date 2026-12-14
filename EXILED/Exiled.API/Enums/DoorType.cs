@@ -443,5 +443,55 @@ namespace Exiled.API.Enums
         /// Represents the closet doors in <see cref="RoomType.EzGateB"/> (SCP:SL 15.0).
         /// </summary>
         GateBCloset,
+
+        /// <summary>
+        /// Represents a single exterior door on the surface (SCP:SL 15.0).
+        /// </summary>
+        SurfaceExteriorSingleDoor,
+
+        /// <summary>
+        /// Represents a double exterior door on the surface (SCP:SL 15.0).
+        /// </summary>
+        SurfaceExteriorDoubleDoor,
+
+        /// <summary>
+        /// Represents a single interior door on the surface (SCP:SL 15.0).
+        /// </summary>
+        SurfaceInteriorSingleDoor,
+
+        /// <summary>
+        /// Represents the white garage door on the surface (SCP:SL 15.0).
+        /// </summary>
+        GarageDoorWhite,
+
+        /// <summary>
+        /// Represents the yellow garage door on the surface (SCP:SL 15.0).
+        /// </summary>
+        GarageDoorYellow,
+
+        /// <summary>
+        /// Represents the tall white garage door on the surface (SCP:SL 15.0).
+        /// </summary>
+        GarageDoorWhiteTall,
+
+        /// <summary>
+        /// Represents the lower keycard door in <see cref="RoomType.Lcz914"/> (SCP:SL 15.0).
+        /// </summary>
+        Lcz914Down,
+
+        /// <summary>
+        /// Represents the upper keycard door in <see cref="RoomType.Lcz914"/> (SCP:SL 15.0).
+        /// </summary>
+        Lcz914Up,
+
+        /// <summary>
+        /// Represents the security room door in <see cref="RoomType.EzGateB"/> (SCP:SL 15.0).
+        /// </summary>
+        EzGateBSecurity,
+
+        /// <summary>
+        /// Represents the hallway closet door in <see cref="RoomType.EzGateB"/> (SCP:SL 15.0).
+        /// </summary>
+        EzGateBHallway,
     }
 }

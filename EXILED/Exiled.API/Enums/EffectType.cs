@@ -398,5 +398,30 @@ namespace Exiled.API.Enums
         /// Darkens the affected player's screen based on intensity. 100 and above = cpmpletely black screen.
         /// </summary>
         Blindness,
+
+        /// <summary>
+        /// <see cref="CustomPlayerEffects.BarbedWire"/>.
+        /// </summary>
+        BarbedWire,
+
+        /// <summary>
+        /// <see cref="CustomPlayerEffects.MouseLock"/>.
+        /// </summary>
+        MouseLock,
+
+        /// <summary>
+        /// <see cref="CustomPlayerEffects.Grappled"/>.
+        /// </summary>
+        Grappled,
+
+        /// <summary>
+        /// <see cref="CustomPlayerEffects.Hexed"/>.
+        /// </summary>
+        Hexed,
+
+        /// <summary>
+        /// <see cref="PlayerRoles.FirstPersonControl.Spawnpoints.SpawnSequences.NtfHelicopter.Rappelling"/>.
+        /// </summary>
+        Rappelling,
     }
 }

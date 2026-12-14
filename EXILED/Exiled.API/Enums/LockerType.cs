@@ -118,5 +118,30 @@ namespace Exiled.API.Enums
         /// SCP pedestal.
         /// </summary>
         ScpPedestal,
+
+        /// <summary>
+        /// Engineer personnel locker (SCP:SL 15.0).
+        /// </summary>
+        EngineerPersonnelLocker,
+
+        /// <summary>
+        /// Facility guard personnel locker (SCP:SL 15.0).
+        /// </summary>
+        FacilityGuardPersonnelLocker,
+
+        /// <summary>
+        /// Office worker personnel locker (SCP:SL 15.0).
+        /// </summary>
+        OfficeWorkerPersonnelLocker,
+
+        /// <summary>
+        /// Scientist personnel locker (SCP:SL 15.0).
+        /// </summary>
+        ScientistPersonnelLocker,
+
+        /// <summary>
+        /// Vacant personnel locker (SCP:SL 15.0).
+        /// </summary>
+        VacantPersonnelLocker,
     }
 }

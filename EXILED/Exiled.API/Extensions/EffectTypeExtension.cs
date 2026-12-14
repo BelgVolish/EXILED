@@ -104,6 +104,11 @@ namespace Exiled.API.Extensions
             { EffectType.FocusedVision, typeof(FocusedVision) },
             { EffectType.AnomalousRegeneration, typeof(AnomalousRegeneration) },
             { EffectType.AnomalousTarget, typeof(AnomalousTarget) },
+            { EffectType.BarbedWire, typeof(BarbedWire) },
+            { EffectType.MouseLock, typeof(MouseLock) },
+            { EffectType.Grappled, typeof(Grappled) },
+            { EffectType.Hexed, typeof(Hexed) },
+            { EffectType.Rappelling, typeof(PlayerRoles.FirstPersonControl.Spawnpoints.SpawnSequences.NtfHelicopter.Rappelling) },
             #pragma warning restore CS0618
         });
 

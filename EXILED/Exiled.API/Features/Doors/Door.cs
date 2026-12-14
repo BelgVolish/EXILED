@@ -617,6 +617,12 @@ namespace Exiled.API.Features.Doors
 
                 return doorName switch
                 {
+                    "SZ Exterior Single door" => DoorType.SurfaceExteriorSingleDoor,
+                    "SZ Exterior Double Door" => DoorType.SurfaceExteriorDoubleDoor,
+                    "SZ Interior Single door" => DoorType.SurfaceInteriorSingleDoor,
+                    "GarageDoor_White Variant" => DoorType.GarageDoorWhite,
+                    "GarageDoor_White_Tall" => DoorType.GarageDoorWhiteTall,
+                    "GarageDoor_Yellow" => DoorType.GarageDoorYellow,
                     "LCZ PortallessBreakableDoor" => this.Room?.Type switch
                     {
                         RoomType.Hcz106 => DoorType.Scp106Checkpoint,
@@ -624,7 +630,7 @@ namespace Exiled.API.Features.Doors
                         RoomType.LczPlants => DoorType.PlantsCloset,
                         RoomType.LczAirlock => DoorType.Airlock,
                         RoomType.HczEzCheckpointA or RoomType.HczEzCheckpointB or RoomType.LczCheckpointA or RoomType.LczCheckpointB or RoomType.LczCheckpointC => DoorType.Checkpoint,
-                        RoomType.EzGateB => DoorType.GateBCloset,
+                        RoomType.EzGateB => this.GameObject.name.Length is 27 ? DoorType.EzGateBSecurity : DoorType.EzGateBHallway,
                         _ => DoorType.UnknownDoor,
                     },
                     "LCZ BreakableDoor" => DoorType.LightContainmentDoor,
@@ -640,10 +646,10 @@ namespace Exiled.API.Features.Doors
                         RoomType.HczEzCheckpointB => DoorType.CheckpointArmoryB,
                         RoomType.EzGateA => DoorType.GateAArmory,
                         RoomType.HczLoadingBay => DoorType.HczLoadingBay,
-                        RoomType.Lcz914 => DoorType.Scp914KeycardDoor,
+                        RoomType.Lcz914 => DoorType.Lcz914Down,
                         _ => DoorType.UnknownDoor,
                     },
-                    "Keycard BreakableDoor" when this.Room?.Type is RoomType.Lcz914 => DoorType.Scp914KeycardDoor,
+                    "Keycard BreakableDoor" when this.Room?.Type is RoomType.Lcz914 => DoorType.Lcz914Up,
                     "Unsecured Pryable GateDoor" => this.Room?.Type switch
                     {
                         RoomType.EzCheckpointHallwayA => DoorType.CheckpointGateA,

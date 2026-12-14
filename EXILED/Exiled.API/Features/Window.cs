@@ -16,6 +16,7 @@ namespace Exiled.API.Features
     using Exiled.API.Extensions;
     using Exiled.API.Features.Doors;
     using Exiled.API.Interfaces;
+    using MapGeneration;
     using MapGeneration.Spawnables;
     using UnityEngine;
 
@@ -224,12 +225,46 @@ namespace Exiled.API.Features
             RoomType.HczEzCheckpointA => GlassType.HczEzCheckpointA,
             RoomType.HczEzCheckpointB => GlassType.HczEzCheckpointB,
             RoomType.HczTestRoom => GlassType.TestRoom,
-            RoomType.Hcz127 => GlassType.Scp127,
+            RoomType.Hcz127 => this.Base.name.ElementAtOrDefault(8) == '3' ? GlassType.Scp127Large : GlassType.Scp127Small,
             RoomType.HczLoadingBay => GlassType.HczLoadingBay,
             RoomType.LczPlants2 => GlassType.Plants2,
-            RoomType.EzGateB => GlassType.GateB,
-            RoomType.Surface => GlassType.Surface,
+            RoomType.EzGateB => this.Base.name.Length is 18 ? GlassType.GateBSecurity : GlassType.GateBHallway,
+            RoomType.Surface => this.GetSurfaceGlassType(),
             _ => GlassType.Unknown,
         };
+
+        private GlassType GetSurfaceGlassType()
+        {
+            string room = this.Base.GetComponentInParent<RoomIdentifier>()?.name ?? string.Empty;
+            char index = this.Base.name.ElementAtOrDefault(16);
+
+            if (room.StartsWith("SZ_CASSIE_ROOM"))
+            {
+                return index switch
+                {
+                    '1' => GlassType.SurfaceCassieUpperHall,
+                    '2' or '3' => GlassType.SurfaceCassieLowerHall,
+                    '4' or '5' or '6' => GlassType.SurfaceCassieChamber,
+                    _ => GlassType.Surface,
+                };
+            }
+
+            if (room.StartsWith("SZ_GATE_A"))
+            {
+                return index switch
+                {
+                    '1' => GlassType.SurfaceUpstairCornerRoadGateA,
+                    '2' or '3' => GlassType.SurfaceBigWindowGateA,
+                    '4' => GlassType.SurfaceStairUpperGateA,
+                    '5' or '6' => GlassType.SurfaceSmallWindowGateA,
+                    '7' => GlassType.SurfaceRoofGateA,
+                    '8' => GlassType.SurfaceStairLowerGateA,
+                    '9' or '0' => GlassType.SurfaceAdminOfficeGateA,
+                    _ => GlassType.Surface,
+                };
+            }
+
+            return GlassType.Surface;
+        }
     }
 }
