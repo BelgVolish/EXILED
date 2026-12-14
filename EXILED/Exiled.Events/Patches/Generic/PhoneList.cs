@@ -7,6 +7,7 @@
 
 namespace Exiled.Events.Patches.Generic
 {
+#pragma warning disable SA1313
 #pragma warning disable SA1402
     using Exiled.API.Features;
     using Exiled.API.Features.Hazards;
@@ -22,7 +23,7 @@ namespace Exiled.Events.Patches.Generic
     [HarmonyPatch(typeof(LandlinePhone), nameof(LandlinePhone.Start))]
     internal class PhoneList
     {
-        private static void Postfix([HarmonyArgument("__instance")] LandlinePhone instance) => Phone.Get(instance);
+        private static void Postfix(LandlinePhone __instance) => Phone.Get(__instance);
     }
 
     /// <summary>
@@ -31,7 +32,7 @@ namespace Exiled.Events.Patches.Generic
     [HarmonyPatch(typeof(BaseEmergencyGenerator), nameof(BaseEmergencyGenerator.Start))]
     internal class EmergencyGeneratorList
     {
-        private static void Postfix([HarmonyArgument("__instance")] BaseEmergencyGenerator instance) => API.Features.EmergencyGenerator.Get(instance);
+        private static void Postfix(BaseEmergencyGenerator __instance) => API.Features.EmergencyGenerator.Get(__instance);
     }
 
     /// <summary>
@@ -40,7 +41,7 @@ namespace Exiled.Events.Patches.Generic
     [HarmonyPatch(typeof(MetalGateHazard), nameof(MetalGateHazard.Start))]
     internal class MetalGateList
     {
-        private static void Postfix([HarmonyArgument("__instance")] MetalGateHazard instance) => MetalGate.Get(instance);
+        private static void Postfix(MetalGateHazard __instance) => MetalGate.Get(__instance);
     }
 
     /// <summary>
@@ -49,6 +50,6 @@ namespace Exiled.Events.Patches.Generic
     [HarmonyPatch(typeof(BarbedWireHazard), nameof(BarbedWireHazard.Start))]
     internal class BarbedWireList
     {
-        private static void Postfix([HarmonyArgument("__instance")] BarbedWireHazard instance) => BarbedWire.Get(instance);
+        private static void Postfix(BarbedWireHazard __instance) => BarbedWire.Get(__instance);
     }
 }
