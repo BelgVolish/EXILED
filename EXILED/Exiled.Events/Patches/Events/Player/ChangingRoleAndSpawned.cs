@@ -50,6 +50,7 @@ namespace Exiled.Events.Patches.Events.Player
             Label continueLabel1 = generator.DefineLabel();
             Label continueLabel2 = generator.DefineLabel();
             Label jmp = generator.DefineLabel();
+            Label checkedLabel = generator.DefineLabel();
 
             LocalBuilder changingRoleEventArgs = generator.DeclareLocal(typeof(ChangingRoleEventArgs));
             LocalBuilder player = generator.DeclareLocal(typeof(API.Features.Player));
@@ -67,11 +68,22 @@ namespace Exiled.Events.Patches.Events.Player
                     new(OpCodes.Call, Method(typeof(API.Features.Player), nameof(API.Features.Player.Get), new[] { typeof(ReferenceHub) })),
                     new(OpCodes.Dup),
                     new(OpCodes.Stloc_S, player.LocalIndex),
-                    new(OpCodes.Brfalse_S, continueLabel),
+                    new(OpCodes.Brfalse, continueLabel),
+
+                    // 15.0: CurrentRole нового хаба (FpcScaleController.OnPlayerAdded) запускает InitializeNewRole(None) до первой роли;
+                    // чтение Player.Role в обработчике повторяет это бесконечно (переполнение стека при спавне NPC).
+                    // if (!this._anySet && newRole == RoleTypeId.None)
+                    //    goto continueLabel;
+                    new(OpCodes.Ldarg_0),
+                    new(OpCodes.Ldfld, Field(typeof(PlayerRoleManager), "_anySet")),
+                    new(OpCodes.Brtrue_S, checkedLabel),
+                    new(OpCodes.Ldarg_1),
+                    new(OpCodes.Ldc_I4_M1),
+                    new(OpCodes.Beq, continueLabel),
 
                     // if (Player.IsVerified)
                     //  goto jmp
-                    new(OpCodes.Ldloc_S, player.LocalIndex),
+                    new CodeInstruction(OpCodes.Ldloc_S, player.LocalIndex).WithLabels(checkedLabel),
                     new(OpCodes.Callvirt, PropertyGetter(typeof(API.Features.Player), nameof(API.Features.Player.IsVerified))),
                     new(OpCodes.Brtrue_S, jmp),
 
