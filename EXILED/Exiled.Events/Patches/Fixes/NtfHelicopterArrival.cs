@@ -19,7 +19,7 @@ namespace Exiled.Events.Patches.Fixes
     using UnityEngine;
 
     /// <summary>
-    /// Состояние прилёта вертолёта МОГ (SCP:SL 15.0). Игра запускает вертолёт событием <see cref="Respawning.WaveManager.OnWaveAnimation"/>
+    /// Состояние прилёта вертолёта МОГ (SCP:SL 15.0). Игра запускает вертолёт событием <see cref="Respawning.WaveManager.OnWaveAnimationStart"/>
     /// независимо от сообщения <see cref="Respawning.WaveUpdateMessage"/> с флагом Trigger, поэтому отмена этого сообщения
     /// (префикс плагина или <see cref="Handlers.Map.SpawningTeamVehicle"/>) больше не убирает ванильный транспорт.
     /// Здесь вертолёт прилетает только вместе с реально отправленным сообщением, как транспорт в 14.x;
@@ -84,7 +84,7 @@ namespace Exiled.Events.Patches.Fixes
         {
             pending = null;
             Suppressed = false;
-            HelicopterRef(animation).ServerSetArriving(true);
+            HelicopterRef(animation).ServerSetArriving(true, true);
         }
 
         /// <summary>

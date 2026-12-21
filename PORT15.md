@@ -401,3 +401,10 @@ API (из порта компиляции):
 - Стёкла: `Scp127Small/Large`, `GateBSecurity/Hallway`; поверхность одна комната (`RoomType.Surface`), поэтому окна CASSIE и Gate A различаются по вложенному `RoomIdentifier` (`SZ_CASSIE_ROOM`, `SZ_GATE_A`), остальное — `GlassType.Surface`. Прочие стёкла — как раньше, по комнате.
 - `LockerType.*PersonnelLocker` — только поиск по имени (`GetLockerTypeByName`): `PersonnelLocker` не оборачивается в `Locker` ни здесь, ни у апстрима.
 - Не переносилось: разбиение `RoomType.Surface` (на нём стоят конфиги), прочие новые `DamageType`/`PrefabType`, перевод событий на LabAPI, `ChaosCarRole` у апстрима отсутствует.
+
+## Сборка 27538155, public-beta-2 (21.12.2026)
+
+- В `MapGeneration.RoomName` игра вставила `Hcz953 = 45`: `SzGateA/SzGateB/SzCassie/SzGarage` сдвинулись на +1. Значения вшиты в IL — EXILED и плагины с этими константами пересобраны против новой сборки.
+- Новая комната — камера SCP-953 (префаб `HCZ_953`): `RoomType.Hcz953` в конец, `IsScp` её учитывает. Новый лифт `ElevatorGroup.Scp953` (19) → `ElevatorType.Scp953` в конец. Имена табличек дверей не изменились.
+- `HelicopterSequenceAnimator.ServerSetArriving(bool)` → `(bool targetState, bool force)`: без `force` повторный вызов с тем же состоянием ничего не делает. `NtfHelicopterArrival.Arrive` зовёт `(true, true)`, как теперь сама игра в `NtfWaveAnimation.OnWaveTriggered`. Событие `WaveManager.OnWaveAnimation` переименовано в `OnWaveAnimationStart` (в EXILED не используется).
+- Транспайлеры на изменённых методах (`UpdateCountdown`, `Scp2176Projectile.ServerShatter`, `ChargeFireModeModule.ServerExplode`, `Scp079BlackoutZoneAbility.ServerProcessCmd`) сверены по IL: изменения игры (проверка `RoomLightController.PreventBlackouts`, условие `DecontaminationOverride`) лежат вне их точек привязки.

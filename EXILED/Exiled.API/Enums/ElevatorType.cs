@@ -68,5 +68,10 @@ namespace Exiled.API.Enums
         /// Surface miniwave spawn elevators (SCP:SL 15.0).
         /// </summary>
         Miniwave,
+
+        /// <summary>
+        /// SCP-953 containment chamber elevator (SCP:SL 15.0 public-beta-2).
+        /// </summary>
+        Scp953,
     }
 }

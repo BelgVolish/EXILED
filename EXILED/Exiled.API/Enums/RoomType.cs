@@ -373,5 +373,10 @@ namespace Exiled.API.Enums
         /// Light Containment Zone's second greenhouse room (SCP:SL 15.0).
         /// </summary>
         LczPlants2,
+
+        /// <summary>
+        /// Heavy Containment Zone's SCP-953 containment chamber (SCP:SL 15.0 public-beta-2).
+        /// </summary>
+        Hcz953,
     }
 }
