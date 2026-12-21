@@ -496,5 +496,8 @@ namespace Exiled.API.Enums
         [Obsolete("Only available for Christmas and AprilFools.")]
         [Prefab(3654754970, "SCP-1507 Ragdoll")]
         Scp1507Ragdoll,
+
+        [Prefab(2126168180, "ElevatorChamber953")]
+        ElevatorChamber953,
     }
 }

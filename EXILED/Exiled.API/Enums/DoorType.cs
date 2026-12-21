@@ -493,5 +493,20 @@ namespace Exiled.API.Enums
         /// Represents the hallway closet door in <see cref="RoomType.EzGateB"/> (SCP:SL 15.0).
         /// </summary>
         EzGateBHallway,
+
+        /// <summary>
+        /// Represents the laboratory keycard doors on the upper level of <see cref="RoomType.Hcz953"/> (SCP:SL 15.0 public-beta-2).
+        /// </summary>
+        Hcz953Lab,
+
+        /// <summary>
+        /// Represents the keycard door on the lower level of <see cref="RoomType.Hcz953"/> (SCP:SL 15.0 public-beta-2). The game gives it the nametag of SCP-096 door.
+        /// </summary>
+        Hcz953Chamber,
+
+        /// <summary>
+        /// Represents the elevator doors of <see cref="RoomType.Hcz953"/> (SCP:SL 15.0 public-beta-2).
+        /// </summary>
+        ElevatorScp953,
     }
 }

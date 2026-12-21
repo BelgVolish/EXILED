@@ -650,6 +650,7 @@ namespace Exiled.API.Features.Doors
                         _ => DoorType.UnknownDoor,
                     },
                     "Keycard BreakableDoor" when this.Room?.Type is RoomType.Lcz914 => DoorType.Lcz914Up,
+                    "Keycard BreakableDoor" when this.Room?.Type is RoomType.Hcz953 => DoorType.Hcz953Lab,
                     "Unsecured Pryable GateDoor" => this.Room?.Type switch
                     {
                         RoomType.EzCheckpointHallwayA => DoorType.CheckpointGateA,
@@ -657,6 +658,7 @@ namespace Exiled.API.Features.Doors
                         RoomType.Hcz049 => this.Position.y < -10 ? DoorType.Scp049Gate : DoorType.Scp173NewGate,
                         _ => DoorType.UnknownGate,
                     },
+                    "Cargo Elevator Door" when this.Base is Interactables.Interobjects.ElevatorDoor { Group: ElevatorGroup.Scp953 } => DoorType.ElevatorScp953,
                     "Cargo Elevator Door" => DoorType.ElevatorServerRoom,
                     "Nuke Elevator Door" => DoorType.ElevatorNuke,
                     not null when Base is Interactables.Interobjects.ElevatorDoor elevatorGroup => elevatorGroup?.Group switch
@@ -668,6 +670,7 @@ namespace Exiled.API.Features.Doors
                         ElevatorGroup.LczB01 or ElevatorGroup.LczB02 => DoorType.ElevatorLczB,
                         ElevatorGroup.LczC01 or ElevatorGroup.LczC02 => DoorType.ElevatorLczC,
                         ElevatorGroup.Scp914 => DoorType.ElevatorScp914,
+                        ElevatorGroup.Scp953 => DoorType.ElevatorScp953,
                         ElevatorGroup.SzMiniwaveSpawn01 or ElevatorGroup.SzMiniwaveSpawn02 or ElevatorGroup.SzMiniwaveSpawn03 or ElevatorGroup.SzMiniwaveSpawn04 or ElevatorGroup.SzMiniwaveSpawn05 => DoorType.ElevatorMiniwave,
                         _ => DoorType.UnknownElevator,
                     },
@@ -698,7 +701,7 @@ namespace Exiled.API.Features.Doors
                 "LCZ_ARMORY" => DoorType.LczArmory,
                 "SURFACE_NUKE" => DoorType.NukeSurface,
                 "HCZ_ARMORY" => DoorType.HczArmory,
-                "096" => DoorType.Scp096,
+                "096" => this.Room?.Type is RoomType.Hcz953 ? DoorType.Hcz953Chamber : DoorType.Scp096,
                 "049_ARMORY" => DoorType.Scp049Armory,
                 "079_ARMORY" => DoorType.Scp079Armory,
                 "914" => DoorType.Scp914Gate,
